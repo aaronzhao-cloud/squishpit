@@ -4,7 +4,7 @@ export const site = {
   brandHtml: 'Squish<span>Pit</span>',
   domain: 'https://squishpit.pages.dev',
   locale: 'en',
-  defaultGame: 'draw-battle',
+  defaultGame: 'pop-pit',
   email: 'zhaoshaolong101@gmail.com',
   tagline: 'Silly little games with no instructions. Squish it, pop it, close the tab lighter.',
   nav: [

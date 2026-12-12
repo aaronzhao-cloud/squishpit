@@ -15,6 +15,23 @@ export interface Game {
 
 export const games: Game[] = [
   {
+    slug: 'pop-pit',
+    title: 'Pop Pit',
+    seoTitle: 'Pop Pit — Drop Doodle Creatures and Watch Them Brawl',
+    description:
+      'Pick a creature, tap the ground, and watch a pile of doodles fight each other. No instructions, no account, no download.',
+    intro: 'Tap the ground. They fight each other. That is the whole game.',
+    embed: '/game/pop-pit/',
+    height: 470,
+    tags: ['sandbox', 'brawl', 'toy'],
+    controls: [
+      { label: 'Pick', value: 'choose a creature in the tray at the bottom' },
+      { label: 'Drop', value: 'tap or click anywhere on the ground' },
+      { label: 'Watch', value: 'they chase and hit each other on their own' },
+    ],
+    live: true,
+  },
+  {
     slug: 'draw-battle',
     title: 'Draw Battle',
     seoTitle: 'Draw Battle — Doodle a Fighter and Watch It Fight',

@@ -5,21 +5,24 @@ import AdSlot from '../components/AdSlot.astro';
 import GuideCard from '../components/GuideCard.astro';
 import { site } from '../config/site';
 import { getGame, liveGames } from '../data/games';
+import GameCard from '../components/GameCard.astro';
 import { getCollection } from 'astro:content';
 
 const game = getGame(site.defaultGame) ?? liveGames[0];
+const otherGames = liveGames.filter((g) => g.slug !== game.slug);
 const guides = (await getCollection('guides', ({ data }) => !data.draft))
   .filter((g) => g.data.game === game.slug)
   .sort((a, b) => a.data.order - b.data.order);
 ---
 
 <BaseLayout
-  title="Draw a Creature, Watch It Fight — SquishPit"
-  description="Draw a little fighter and it battles for you. No instructions, no account, no download. Free in your browser."
+  title="Pop Pit — Drop Creatures, Watch Them Brawl | SquishPit"
+  description="Pick a doodle creature, tap the ground, and watch a pile of them fight each other. No instructions, no account, no download."
 >
-  <h1>Draw a creature. Watch it fight.</h1>
+  <h1>Tap the ground. Watch them brawl.</h1>
   <p class="lead">
-    No tutorial, no account, no download. Draw something on the pad, hit fight, and see what it does.
+    No tutorial, no account, no download. Pick a creature, tap anywhere on the ground, and it starts
+    fighting on its own.
   </p>
 
   <GameFrame src={game.embed} title={game.seoTitle} height={game.height} />
@@ -30,16 +33,24 @@ const guides = (await getCollection('guides', ({ data }) => !data.draft))
 
   <AdSlot label="Ad space — below game" />
 
-  <h2>Why it works with one sentence of explanation</h2>
+  {otherGames.length > 0 && (
+    <>
+      <h2>More toys</h2>
+      <ul class="card-list">
+        {otherGames.map((g) => <GameCard game={g} />)}
+      </ul>
+    </>
+  )}
+
+  <h2>Why it needs no explanation</h2>
   <p>
-    Most browser games hide a skill check behind a tutorial. This one hides nothing: whatever you
-    draw becomes a fighter, and the fighter does the rest. Bad drawings are sometimes better than
-    good ones, which is the entire joke.
+    There is nothing to learn. You tap, something drops, it walks off and starts hitting whatever is
+    on the other side. The whole game is the sound of a pile of doodles arguing.
   </p>
   <p>
-    The fighter you draw gets its strength from how much ink you used. Smudge the pad solid and you
-    get something slow and chunky that hits hard. A one-line stick figure is fast and fragile.
-    Neither is the "correct" answer, which is why people play it five times in a row.
+    Five creatures, each with its own job: Squish is the all-rounder, Spike hits hard and dies fast,
+    Tank soaks damage, Zip is quick and fragile, Spit throws things from a distance. Drop a mix and
+    see which pile wins.
   </p>
 
   <h2>What is coming next</h2>
