@@ -25,7 +25,7 @@ const articleLd = {
   description: entry.data.description,
   inLanguage: site.locale,
   url: new URL(Astro.url.pathname, base).href,
-  image: new URL('/og.png', base).href,
+  image: new URL('/og.jpg', base).href,
   author: { '@type': 'Organization', name: site.name },
   publisher: { '@type': 'Organization', name: site.name },
   isPartOf: { '@type': 'WebSite', name: site.name, url: base.href },
