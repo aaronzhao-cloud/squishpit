@@ -1,0 +1,101 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import AdSlot from '../../components/AdSlot.astro';
+import { getCollection, render } from 'astro:content';
+import { getGame } from '../../data/games';
+import { site } from '../../config/site';
+
+export async function getStaticPaths() {
+  const entries = await getCollection('guides', ({ data }) => !data.draft);
+  return entries.map((entry) => ({ params: { slug: entry.id }, props: { entry } }));
+}
+
+const { entry } = Astro.props;
+const { Content } = await render(entry);
+const game = getGame(entry.data.game);
+const siblings = (await getCollection('guides', ({ data }) => !data.draft && data.game === entry.data.game))
+  .filter((e) => e.id !== entry.id)
+  .sort((a, b) => a.data.order - b.data.order);
+
+const base = Astro.site ?? new URL(site.domain);
+const articleLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Article',
+  headline: entry.data.heading,
+  description: entry.data.description,
+  inLanguage: site.locale,
+  url: new URL(Astro.url.pathname, base).href,
+  image: new URL('/og.png', base).href,
+  author: { '@type': 'Organization', name: site.name },
+  publisher: { '@type': 'Organization', name: site.name },
+  isPartOf: { '@type': 'WebSite', name: site.name, url: base.href },
+  about: { '@type': 'VideoGame', name: game?.title.replace(/^Play /, '') ?? entry.data.game },
+};
+---
+
+<BaseLayout
+  title={entry.data.seoTitle ?? entry.data.title}
+  description={entry.data.description}
+  type="article"
+>
+  <script slot="head" type="application/ld+json" set:html={JSON.stringify(articleLd)} />
+  <article>
+    <p class="crumb">
+      <a href="/guide/">Guides</a>
+      {game && <> / <a href={`/games/${game.slug}/`}>{game.title}</a></>}
+    </p>
+    <h1>{entry.data.heading}</h1>
+    <p class="lead">{entry.data.intro}</p>
+    <p class="meta">Updated {entry.data.updated}</p>
+
+    <AdSlot label="Ad space — above article" />
+
+    <div class="prose">
+      <Content />
+    </div>
+
+    <AdSlot label="Ad space — below article" />
+
+    {game && (
+      <p style="margin-top:32px;">
+        <a class="btn" href={`/games/${game.slug}/`}>Play {game.title.replace(/^Play /, '')} now</a>
+      </p>
+    )}
+
+    {siblings.length > 0 && (
+      <>
+        <h2>Keep reading</h2>
+        <ul class="card-list">
+          {siblings.map((e) => (
+            <li>
+              <a class="title" href={`/guide/${e.id}/`}>{e.data.heading}</a>
+              <p>{e.data.description}</p>
+            </li>
+          ))}
+        </ul>
+      </>
+    )}
+  </article>
+
+  <style>
+    .crumb { font-size: 13px; color: var(--muted); }
+    .crumb a { text-decoration: none; }
+    .meta { font-size: 13px; color: #b7ada2; margin-top: -6px; }
+    .prose :global(h2) { margin-top: 34px; }
+    .prose :global(h3) { margin-top: 26px; }
+    .prose :global(ul), .prose :global(ol) { padding-left: 20px; }
+    .prose :global(li) { margin: 6px 0; }
+    .prose :global(table) {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 20px 0;
+      font-size: 15px;
+    }
+    .prose :global(th), .prose :global(td) {
+      border-bottom: 1px solid var(--line);
+      padding: 9px 8px;
+      text-align: left;
+    }
+    .prose :global(th) { font-size: 13px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+  </style>
+</BaseLayout>

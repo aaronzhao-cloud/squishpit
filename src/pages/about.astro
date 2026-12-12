@@ -1,0 +1,48 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { site } from '../config/site';
+import { liveGames } from '../data/games';
+
+const count = liveGames.length;
+---
+
+<BaseLayout
+  title={`About ${site.name}`}
+  description={`What ${site.name} is, why it exists, and who runs it.`}
+>
+  <h1>About {site.name}</h1>
+
+  <p>
+    {site.name} is a small independent website about browser toys you can understand in one second.
+    Nothing here needs a tutorial: you poke it, it reacts, you close the tab feeling lighter.
+  </p>
+
+  <h2>What you will find here</h2>
+  <ul>
+    <li>{count === 1 ? 'One free, no-signup game' : `${count} free, no-signup games`} that run in the browser.</li>
+    <li>Small games with no instructions, no timers and no reason to be good at them.</li>
+    <li>No account, no email capture, no paywall.</li>
+  </ul>
+
+  <h2>Who runs it</h2>
+  <p>
+    {site.name} is run by one independent developer who likes tiny pointless toys and got tired of
+    sites that make you read before you can play. If you have a correction, a broken-game report or
+    a silly idea, the <a href="/contact/">contact page</a> has the address.
+  </p>
+
+  <h2>Credits and licensing</h2>
+  <p>
+    Every game here is drawn and coded in-house for this site. We are not affiliated with any other
+    game studio or publisher, and no artwork or code from other games is reused.
+  </p>
+  <p>
+    All games, written pages, the site design and the surrounding tooling are original work by {site.name}.
+  </p>
+
+  <h2>Advertising</h2>
+  <p>
+    The site is free and supported by advertising. Ads never cover the game board, and we do not use
+    pop-ups or auto-playing audio. Details are in the <a href="/privacy/">privacy policy</a>.
+  </p>
+</BaseLayout>

@@ -1,0 +1,37 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import GuideCard from '../../components/GuideCard.astro';
+import AdSlot from '../../components/AdSlot.astro';
+import { getCollection } from 'astro:content';
+import { games } from '../../data/games';
+import { site } from '../../config/site';
+
+const all = (await getCollection('guides', ({ data }) => !data.draft)).sort(
+  (a, b) => a.data.order - b.data.order
+);
+
+const grouped = games
+  .filter((g) => g.live)
+  .map((g) => ({ game: g, items: all.filter((e) => e.data.game === g.slug) }))
+  .filter((group) => group.items.length > 0);
+---
+
+<BaseLayout
+  title={`Guide — ${site.name}`}
+  description="Strategy guides for every game on the site: how to play, the method that works, the mistakes that end runs, and what score is realistic."
+>
+  <h1>Guides</h1>
+  <p class="lead">Short, specific, and written for people who already lost a few times.</p>
+
+  {grouped.map((group, i) => (
+    <>
+      {i > 0 && <h2>{group.game.title}</h2>}
+      <ul class="card-list">
+        {group.items.map((e) => (
+          <GuideCard href={`/guide/${e.id}/`} title={e.data.heading} description={e.data.intro} />
+        ))}
+      </ul>
+      {i === 0 && <AdSlot label="Ad space — in guide list" />}
+    </>
+  ))}
+</BaseLayout>

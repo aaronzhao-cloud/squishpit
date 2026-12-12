@@ -1,0 +1,21 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import GameCard from '../../components/GameCard.astro';
+import AdSlot from '../../components/AdSlot.astro';
+import { liveGames } from '../../data/games';
+import { site } from '../../config/site';
+---
+
+<BaseLayout
+  title={`All games — ${site.name}`}
+  description="Every game on the site, free to play in the browser, with a strategy guide for each one."
+>
+  <h1>All games</h1>
+  <p class="lead">Everything here runs in the browser. No download, no account.</p>
+
+  <ul class="card-list">
+    {liveGames.map((game) => <GameCard game={game} />)}
+  </ul>
+
+  <AdSlot label="Ad space — games list" />
+</BaseLayout>

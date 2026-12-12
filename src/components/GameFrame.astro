@@ -1,0 +1,30 @@
+---
+// 通用游戏容器：传 src（iframe 地址）+ title + height，和具体是哪个游戏无关
+export interface Props {
+  src: string;
+  title: string;
+  height?: number;
+}
+
+const { src, title, height = 640 } = Astro.props;
+---
+
+<div class="game-wrap">
+  <iframe src={src} title={title} width="100%" height={height} loading="eager" scrolling="no"></iframe>
+</div>
+
+<style>
+  .game-wrap {
+    max-width: 520px;
+    margin: 0 auto;
+    border-radius: 14px;
+    overflow: hidden;
+    background: #faf8ef;
+    box-shadow: 0 8px 30px rgba(43, 39, 36, 0.08);
+  }
+  iframe {
+    display: block;
+    border: 0;
+    width: 100%;
+  }
+</style>

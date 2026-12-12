@@ -1,0 +1,15 @@
+---
+// 通用攻略卡片：列表页用，接 content collection 的 entry
+export interface Props {
+  href: string;
+  title: string;
+  description: string;
+}
+
+const { href, title, description } = Astro.props;
+---
+
+<li>
+  <a class="title" href={href}>{title}</a>
+  <p>{description}</p>
+</li>

@@ -1,0 +1,26 @@
+---
+// 通用游戏卡片：列表页用，和具体游戏无关
+import type { Game } from '../data/games';
+
+export interface Props {
+  game: Game;
+}
+
+const { game } = Astro.props;
+---
+
+<li>
+  <a class="title" href={`/games/${game.slug}/`}>{game.title}</a>
+  <p>{game.intro}</p>
+  {game.tags.length > 0 && (
+    <p class="tags">{game.tags.map((t) => `#${t}`).join(' ')}</p>
+  )}
+</li>
+
+<style>
+  .tags {
+    color: #b7ada2;
+    font-size: 13px !important;
+    letter-spacing: 0.02em;
+  }
+</style>

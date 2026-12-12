@@ -1,0 +1,68 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import GameFrame from '../components/GameFrame.astro';
+import AdSlot from '../components/AdSlot.astro';
+import GuideCard from '../components/GuideCard.astro';
+import { site } from '../config/site';
+import { getGame, liveGames } from '../data/games';
+import { getCollection } from 'astro:content';
+
+const game = getGame(site.defaultGame) ?? liveGames[0];
+const guides = (await getCollection('guides', ({ data }) => !data.draft))
+  .filter((g) => g.data.game === game.slug)
+  .sort((a, b) => a.data.order - b.data.order);
+---
+
+<BaseLayout
+  title="Draw a Creature, Watch It Fight — DoodlePop"
+  description="Draw a little fighter and it battles for you. No instructions, no account, no download. Free in your browser."
+>
+  <h1>Draw a creature. Watch it fight.</h1>
+  <p class="lead">
+    No tutorial, no account, no download. Draw something on the pad, hit fight, and see what it does.
+  </p>
+
+  <GameFrame src={game.embed} title={game.seoTitle} height={game.height} />
+
+  <p style="text-align:center;margin-top:20px;">
+    <a class="btn" href={`/games/${game.slug}/`}>Open full screen</a>
+  </p>
+
+  <AdSlot label="Ad space — below game" />
+
+  <h2>Why it works with one sentence of explanation</h2>
+  <p>
+    Most browser games hide a skill check behind a tutorial. This one hides nothing: whatever you
+    draw becomes a fighter, and the fighter does the rest. Bad drawings are sometimes better than
+    good ones, which is the entire joke.
+  </p>
+  <p>
+    The fighter you draw gets its strength from how much ink you used. Smudge the pad solid and you
+    get something slow and chunky that hits hard. A one-line stick figure is fast and fragile.
+    Neither is the "correct" answer, which is why people play it five times in a row.
+  </p>
+
+  <h2>What is coming next</h2>
+  <p>
+    More pointless toys, same rule: no instructions. A pad of infinite bubble wrap. A pinch of sand
+    you can drag around. Things made to be poked for ninety seconds and then forgotten.
+  </p>
+
+  {guides.length > 0 && (
+    <>
+      <h2>Reading, if you must</h2>
+      <ul class="card-list">
+        {guides.map((g) => (
+          <GuideCard href={`/guide/${g.id}/`} title={g.data.heading} description={g.data.intro} />
+        ))}
+      </ul>
+    </>
+  )}
+
+  <h2>About this site</h2>
+  <p>
+    {site.name} is a collection of small toys built for browsers. Everything runs on your machine,
+    nothing is uploaded, and no drawing leaves your device — if you save a fighter, it is stored in
+    this browser only.
+  </p>
+</BaseLayout>

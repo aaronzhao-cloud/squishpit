@@ -1,0 +1,175 @@
+---
+import { site } from '../config/site';
+
+export interface Props {
+  title: string;
+  description: string;
+  canonical?: string;
+  type?: string;
+}
+
+const { title, description, canonical, type = 'website' } = Astro.props;
+const base = Astro.site ?? new URL(site.domain);
+const canonicalURL = canonical ? new URL(canonical, base) : new URL(Astro.url.pathname, base);
+const ogImage = new URL('/og.png', base);
+
+// 首页给 WebSite 结构化数据；文章页由页面自己注入 Article
+const websiteLd = {
+  '@context': 'https://schema.org',
+  '@type': 'WebSite',
+  name: site.name,
+  url: base.href,
+  inLanguage: site.locale,
+  description,
+};
+---
+
+<!doctype html>
+<html lang={site.locale}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="generator" content={Astro.generator} />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonicalURL} />
+    <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+
+    <meta property="og:site_name" content={site.name} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content={type} />
+    <meta property="og:url" content={canonicalURL} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content={ogImage} />
+    <meta name="theme-color" content="#faf8ef" />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+
+    <script type="application/ld+json" set:html={JSON.stringify(websiteLd)} />
+
+    {site.adsEnabled && site.adsenseClientId && (
+      <script
+        async
+        src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${site.adsenseClientId}`}
+        crossorigin="anonymous"
+      />
+    )}
+    <slot name="head" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="wrap">
+        <a class="brand" href="/" set:html={site.brandHtml} />
+        <nav>
+          {site.nav.map((item) => <a href={item.href}>{item.label}</a>)}
+        </nav>
+      </div>
+    </header>
+
+    <main>
+      <div class="wrap">
+        <slot />
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="wrap">
+        <p>
+          {site.footerLinks.map((item) => <a href={item.href}>{item.label}</a>)}
+        </p>
+        <p class="credit" set:html={site.credit} />
+      </div>
+    </footer>
+
+    <style is:global>
+      :root {
+        --bg: #faf8ef;
+        --ink: #2b2724;
+        --muted: #7c7268;
+        --line: #e2dbd2;
+        --accent: #edc22e;
+        --accent-ink: #7a5f00;
+      }
+      * { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, "PingFang SC", sans-serif;
+        line-height: 1.65;
+      }
+      a { color: inherit; }
+      .wrap { width: min(880px, 92vw); margin: 0 auto; }
+      .site-header {
+        border-bottom: 1px solid var(--line);
+        background: rgba(250, 248, 239, 0.9);
+        backdrop-filter: blur(8px);
+        position: sticky;
+        top: 0;
+        z-index: 10;
+      }
+      .site-header .wrap {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        height: 60px;
+      }
+      .brand {
+        font-weight: 800;
+        font-size: 20px;
+        text-decoration: none;
+        letter-spacing: -0.02em;
+      }
+      .brand span { color: var(--muted); font-weight: 600; }
+      .site-header nav a {
+        margin-left: 18px;
+        text-decoration: none;
+        font-size: 15px;
+        color: var(--muted);
+      }
+      .site-header nav a:hover { color: var(--ink); }
+      main { padding: 32px 0 56px; }
+      h1 { font-size: clamp(26px, 4vw, 34px); line-height: 1.25; letter-spacing: -0.02em; }
+      h2 { font-size: 22px; margin-top: 36px; letter-spacing: -0.01em; }
+      h3 { font-size: 17px; margin-top: 24px; }
+      p { margin: 12px 0; }
+      .lead { color: var(--muted); font-size: 17px; }
+      .site-footer {
+        border-top: 1px solid var(--line);
+        padding: 24px 0 40px;
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .site-footer a { margin-right: 14px; text-decoration: none; }
+      .site-footer .credit { font-size: 12px; opacity: 0.85; }
+      .btn {
+        display: inline-block;
+        background: var(--accent);
+        color: var(--accent-ink);
+        font-weight: 700;
+        padding: 11px 20px;
+        border-radius: 10px;
+        text-decoration: none;
+        border: none;
+        cursor: pointer;
+      }
+      .btn:hover { filter: brightness(0.97); }
+      .card-list { list-style: none; padding: 0; margin: 24px 0; }
+      .card-list > li { padding: 18px 0; border-bottom: 1px solid var(--line); }
+      .card-list a.title {
+        font-size: 18px;
+        font-weight: 700;
+        text-decoration: none;
+      }
+      .card-list a.title:hover { text-decoration: underline; }
+      .card-list p { margin: 6px 0 0; color: var(--muted); font-size: 15px; }
+      @media (max-width: 520px) {
+        .site-header nav a { margin-left: 12px; font-size: 14px; }
+      }
+    </style>
+  </body>
+</html>

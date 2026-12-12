@@ -1,0 +1,75 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import GameFrame from '../../components/GameFrame.astro';
+import AdSlot from '../../components/AdSlot.astro';
+import GameCard from '../../components/GameCard.astro';
+import { liveGames, getGame } from '../../data/games';
+import { getCollection } from 'astro:content';
+import { site } from '../../config/site';
+
+export function getStaticPaths() {
+  return liveGames.map((game) => ({ params: { slug: game.slug }, props: { game } }));
+}
+
+const { game } = Astro.props;
+const guides = (await getCollection('guides', ({ data }) => !data.draft && data.game === game.slug)).sort(
+  (a, b) => a.data.order - b.data.order
+);
+const others = liveGames.filter((g) => g.slug !== game.slug);
+---
+
+<BaseLayout title={game.seoTitle} description={game.description}>
+  <h1>{game.title}</h1>
+  <p class="lead">{game.intro}</p>
+
+  <GameFrame src={game.embed} title={game.seoTitle} height={game.height} />
+
+  <AdSlot label="Ad space — below game" />
+
+  {game.controls.length > 0 && (
+    <>
+      <h2>Controls</h2>
+      <table>
+        {game.controls.map((c) => (
+          <tr>
+            <th>{c.label}</th>
+            <td>{c.value}</td>
+          </tr>
+        ))}
+      </table>
+    </>
+  )}
+
+  {guides.length > 0 && (
+    <>
+      <h2>Strategy for {game.title.replace(/^Play /, '')}</h2>
+      <ul class="card-list">
+        {guides.map((e) => (
+          <li>
+            <a class="title" href={`/guide/${e.id}/`}>{e.data.heading}</a>
+            <p>{e.data.description}</p>
+          </li>
+        ))}
+      </ul>
+    </>
+  )}
+
+  {game.credit && <p class="credit" set:html={game.credit} />}
+
+  {others.length > 0 && (
+    <>
+      <h2>Other games</h2>
+      <ul class="card-list">
+        {others.map((g) => <GameCard game={g} />)}
+      </ul>
+    </>
+  )}
+
+  <style>
+    table { width: 100%; border-collapse: collapse; font-size: 15px; }
+    th, td { border-bottom: 1px solid var(--line); padding: 9px 8px; text-align: left; }
+    th { width: 34%; color: var(--muted); font-weight: 600; }
+    .credit { font-size: 12px; color: #b7ada2; margin-top: 28px; }
+    .credit :global(a) { color: var(--muted); }
+  </style>
+</BaseLayout>

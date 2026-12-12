@@ -1,0 +1,52 @@
+---
+// 广告位占位组件。site.adsEnabled=false 时只渲染一个低调的占位，不会影响布局
+import { site } from '../config/site';
+
+export interface Props {
+  slot?: string;
+  label?: string;
+  format?: 'auto' | 'rectangle' | 'horizontal';
+}
+
+const { slot = 'auto', label = '', format = 'auto' } = Astro.props;
+---
+
+{
+  site.adsEnabled && site.adsenseClientId ? (
+    <div class="ad-slot">
+      <ins
+        class="adsbygoogle"
+        style="display:block"
+        data-ad-client={site.adsenseClientId}
+        data-ad-slot={slot}
+        data-ad-format={format}
+        data-full-width-responsive="true"
+      />
+      <script is:inline>
+        (adsbygoogle = window.adsbygoogle || []).push({});
+      </script>
+    </div>
+  ) : (
+    <div class="ad-slot placeholder" aria-hidden="true">
+      {label || 'Ad space'}
+    </div>
+  )
+}
+
+<style>
+  .ad-slot {
+    margin: 28px 0;
+    min-height: 90px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .placeholder {
+    border: 1px dashed var(--line);
+    border-radius: 10px;
+    color: #b7ada2;
+    font-size: 13px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+</style>
