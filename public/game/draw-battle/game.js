@@ -14,7 +14,7 @@
   const H = ARENA.height;
   const GROUND = H - 42;
   const BRUSH = 9;
-  const STORE_KEY = 'doodlepop.draw-battle.v1';
+  const STORE_KEY = 'squishpit.draw-battle.v1';
 
   let strokes = [];
   let drawing = false;
