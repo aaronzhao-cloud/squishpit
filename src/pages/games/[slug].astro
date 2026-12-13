@@ -22,6 +22,10 @@ const others = liveGames.filter((g) => g.slug !== game.slug);
   <h1>{game.title}</h1>
   <p class="lead">{game.intro}</p>
 
+  <p class="play-row">
+    <a class="btn" href={`/game/${game.slug}/`}>Play full screen →</a>
+  </p>
+
   <GameFrame src={game.embed} title={game.seoTitle} height={game.height} />
 
   <AdSlot label="Ad space — below game" />

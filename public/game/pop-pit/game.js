@@ -6,9 +6,34 @@
   const $ = (id) => document.getElementById(id);
   const ARENA = $('arena');
   const ctx = ARENA.getContext('2d');
-  const W = ARENA.width;
-  const H = ARENA.height;
-  const GROUND = H - 44;
+  let W = 0;
+  let H = 0;
+  let GROUND = 0;
+  let SCALE = 1;
+
+  function resize() {
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    ARENA.width = Math.round(w * dpr);
+    ARENA.height = Math.round(h * dpr);
+    W = w;
+    H = h;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const dock = document.querySelector('.dock');
+    const dockH = dock ? dock.getBoundingClientRect().height : 64;
+    GROUND = H - Math.max(56, dockH + 30);
+
+    const next = Math.max(0.78, Math.min(1.9, Math.min(W / 760, H / 640)));
+    const k = next / SCALE;
+    SCALE = next;
+    state.units.forEach((u) => {
+      u.r *= k;
+      u.size *= k;
+      u.reach *= k;
+      u.x = Math.min(Math.max(u.x, 30), W - 30);
+    });
+  }
   const DARK = '#2b2724';
 
   // ---------- 音效 ----------
@@ -174,8 +199,9 @@
       lane: (Math.random() - 0.5) * 20,
       dead: false,
       sprite: s.canvas,
-      size: s.size,
-      r: t.r,
+      size: s.size * SCALE,
+      r: t.r * SCALE,
+      reach: t.reach * SCALE,
     };
   }
 
@@ -201,9 +227,10 @@
   ARENA.addEventListener('pointerdown', (ev) => {
     if (window.__ppPaused) return;
     const p = pickAt(ev);
-    if (p.y < GROUND - 140) return; // 太靠上不生成，避免误点
+    if (p.y < 72) return; // 顶部留给按钮
     const t = TYPES.find((x) => x.id === state.picked) || TYPES[0];
-    const x = Math.min(Math.max(p.x, 34), W * 0.56);
+    const x = Math.min(Math.max(p.x, 30), W * 0.55);
+    $('hint').classList.add('gone');
     spawn(0, t, x);
     beep(520 + Math.random() * 120, 0.045, 'triangle', 0.03);
   });
@@ -281,7 +308,7 @@
       const d = Math.abs(target.x - u.x);
       u.dir = target.x > u.x ? 1 : -1;
 
-      const reach = u.t.reach + target.r * 0.5;
+      const reach = u.reach + target.r * 0.5;
       if (d > reach) {
         u.x += Math.sign(target.x - u.x) * u.t.spd * dt;
       } else {
@@ -359,6 +386,7 @@
     state.floats = state.floats.filter((f) => f.life > 0);
 
     state.units = state.units.filter((u) => !u.dead);
+    updateBadge();
   }
 
   function render() {
@@ -457,6 +485,13 @@
     ctx.restore();
   }
 
+  function updateBadge() {
+    const alive = state.units.filter((u) => u.team === 0 && u.t.id === state.picked).length;
+    $('badge-count').textContent = alive;
+    const t = TYPES.find((x) => x.id === state.picked) || TYPES[0];
+    $('badge-name').textContent = t.name;
+  }
+
   function updateScore() {
     $('kills-you').textContent = state.killsYou;
     $('kills-them').textContent = state.killsThem;
@@ -479,14 +514,13 @@
       const src = SPRITES[t.id].canvas;
       cg.drawImage(src, 0, 0, 38, 38);
 
-      const label = document.createElement('span');
-      label.textContent = t.name;
-
+      btn.title = t.name;
+      btn.setAttribute('aria-label', t.name);
       btn.appendChild(c);
-      btn.appendChild(label);
       btn.addEventListener('click', () => {
         state.picked = t.id;
         [...tray.children].forEach((el) => el.classList.toggle('on', el.dataset.id === t.id));
+        updateBadge();
         beep(600, 0.04, 'triangle', 0.03);
       });
       tray.appendChild(btn);
@@ -525,9 +559,12 @@
     requestAnimationFrame(frame);
   }
 
-  if (window.self !== window.top) document.body.classList.add('embed');
+  resize();
+  window.addEventListener('resize', resize);
+  window.addEventListener('orientationchange', () => setTimeout(resize, 250));
   buildTray();
   updateScore();
+  updateBadge();
   // 开局送两个自己人，让画面不空
   spawn(0, TYPES[0], W * 0.24);
   spawn(0, TYPES[0], W * 0.34);

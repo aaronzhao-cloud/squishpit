@@ -1,63 +1,64 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import GameFrame from '../components/GameFrame.astro';
 import AdSlot from '../components/AdSlot.astro';
 import GuideCard from '../components/GuideCard.astro';
 import { site } from '../config/site';
-import { getGame, liveGames } from '../data/games';
-import GameCard from '../components/GameCard.astro';
+import { liveGames } from '../data/games';
+
+const shelf = liveGames.filter((g) => g.shelf !== false);
 import { getCollection } from 'astro:content';
 
-const game = getGame(site.defaultGame) ?? liveGames[0];
-const otherGames = liveGames.filter((g) => g.slug !== game.slug);
-const guides = (await getCollection('guides', ({ data }) => !data.draft))
-  .filter((g) => g.data.game === game.slug)
-  .sort((a, b) => a.data.order - b.data.order);
+const guides = (await getCollection('guides', ({ data }) => !data.draft)).sort(
+  (a, b) => a.data.order - b.data.order
+);
 ---
 
 <BaseLayout
-  title="Pop Pit — Drop Creatures, Watch Them Brawl | SquishPit"
-  description="Pick a doodle creature, tap the ground, and watch a pile of them fight each other. No instructions, no account, no download."
+  title="SquishPit — silly little browser toys"
+  description="A shelf of tiny browser toys. Tap a tile and it opens full screen: no instructions, no account, no download."
 >
-  <h1>Tap the ground. Watch them brawl.</h1>
+  <h1>Silly little toys. Tap one and it plays.</h1>
   <p class="lead">
-    No tutorial, no account, no download. Pick a creature, tap anywhere on the ground, and it starts
-    fighting on its own.
+    No instructions, no account, no download. Pick a tile — it opens full screen, you poke it for
+    ninety seconds, then close the tab feeling a bit lighter.
   </p>
 
-  <GameFrame src={game.embed} title={game.seoTitle} height={game.height} />
+  <ul class="tiles">
+    {shelf.map((g) => (
+      <li>
+        <a class="tile" href={`/game/${g.slug}/`}>
+          <img src={g.tile} alt={`${g.title}: ${g.description}`} width="1280" height="720" loading="lazy" />
+          <span class="name">{g.title}</span>
+        </a>
+      </li>
+    ))}
+    <li class="soon">
+      <span>
+        next toy
+        <small>bubble wrap, a tray of sand, other pointless poking</small>
+      </span>
+    </li>
+  </ul>
 
-  <p style="text-align:center;margin-top:20px;">
-    <a class="btn" href={`/games/${game.slug}/`}>Open full screen</a>
-  </p>
+  <AdSlot label="Ad space — below the shelf" />
 
-  <AdSlot label="Ad space — below game" />
-
-  {otherGames.length > 0 && (
-    <>
-      <h2>More toys</h2>
-      <ul class="card-list">
-        {otherGames.map((g) => <GameCard game={g} />)}
-      </ul>
-    </>
-  )}
-
-  <h2>Why it needs no explanation</h2>
+  <h2>What these are</h2>
   <p>
-    There is nothing to learn. You tap, something drops, it walks off and starts hitting whatever is
-    on the other side. The whole game is the sound of a pile of doodles arguing.
+    Small things with no goal. Pop Pit is a pit you throw doodle creatures into and they sort it out
+    themselves. Draw Battle takes whatever you scribble and turns it into a fighter. Both open full
+    screen, both stop the moment you close the tab.
   </p>
   <p>
-    Five creatures, each with its own job: Squish is the all-rounder, Spike hits hard and dies fast,
-    Tank soaks damage, Zip is quick and fragile, Spit throws things from a distance. Drop a mix and
-    see which pile wins.
+    Nothing here needs a tutorial. If a toy needs explaining, it does not go on the shelf. That is the
+    whole rule.
   </p>
 
-  <h2>What is coming next</h2>
-  <p>
-    More pointless toys, same rule: no instructions. A pad of infinite bubble wrap. A pinch of sand
-    you can drag around. Things made to be poked for ninety seconds and then forgotten.
-  </p>
+  <h2>Shelf rules</h2>
+  <ul>
+    <li>One tap to play — no sign-up, no install, no cookie wall.</li>
+    <li>Runs on the page itself, so it works on a phone with a bad connection.</li>
+    <li>Nothing you draw or tap leaves your device.</li>
+  </ul>
 
   {guides.length > 0 && (
     <>
@@ -70,10 +71,81 @@ const guides = (await getCollection('guides', ({ data }) => !data.draft))
     </>
   )}
 
-  <h2>About this site</h2>
+  <h2>About this shelf</h2>
   <p>
-    {site.name} is a collection of small toys built for browsers. Everything runs on your machine,
-    nothing is uploaded, and no drawing leaves your device — if you save a fighter, it is stored in
-    this browser only.
+    {site.name} is a collection of small toys built for browsers. Everything runs on your machine and
+    nothing is uploaded.
   </p>
 </BaseLayout>
+
+<style>
+  .tiles {
+    list-style: none;
+    padding: 0;
+    margin: 26px 0 8px;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 18px;
+  }
+
+  .tile {
+    display: block;
+    position: relative;
+    border-radius: 16px;
+    overflow: hidden;
+    background: #fff;
+    border: 2px solid var(--ink);
+    box-shadow: 0 4px 0 rgba(43, 39, 36, 0.16);
+    text-decoration: none;
+    transition: transform 0.12s ease, box-shadow 0.12s ease;
+  }
+  .tile:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 7px 0 rgba(43, 39, 36, 0.16);
+  }
+  .tile:active { transform: translateY(0); }
+
+  .tile img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+  }
+
+  .tile .name {
+    position: absolute;
+    left: 12px;
+    bottom: 12px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: #fff;
+    border: 2px solid var(--ink);
+    font-size: 14px;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    color: var(--ink);
+  }
+
+  .soon {
+    display: grid;
+    place-items: center;
+    min-height: 180px;
+    padding: 20px;
+    border: 2px dashed var(--line);
+    border-radius: 16px;
+    color: var(--muted);
+    text-align: center;
+    font-size: 14px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .soon small {
+    display: block;
+    margin-top: 8px;
+    font-size: 13px;
+    letter-spacing: 0;
+    text-transform: none;
+    opacity: 0.75;
+  }
+</style>
