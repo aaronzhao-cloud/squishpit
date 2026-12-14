@@ -1,50 +1,52 @@
-// 平衡：乱涂打不过 Chonk；认真设计的怪（大身体 + 一圈尖刺）三关都能过
+// 沙盒对战：两边各画一排兵 → 真的互相打、真的掉血、真的死
 window.__runTest = function () {
-  function box(fn) {
-    var c = document.createElement('canvas');
-    c.width = 320;
-    c.height = 320;
-    var g = c.getContext('2d');
-    g.fillStyle = '#a97cf0';
-    g.strokeStyle = '#2b2724';
-    g.lineJoin = 'round';
-    g.lineCap = 'round';
-    fn(g, 320);
-    return window.__dbAnalyze(c);
+  var s = window.__db;
+  s.paused = true;
+  window.__dbClear();
+
+  var cv = document.getElementById('arena');
+  var W = cv.clientWidth;
+  var H = cv.clientHeight;
+  var mid = H / 2;
+
+  var kinds = ['sword', 'archer', 'mage', 'axe', 'knight'];
+  for (var i = 0; i < 10; i++) {
+    var kind = kinds[i % kinds.length];
+    window.__dbSpawn(kind, 0, W * 0.3 + (i % 3) * 24, mid - 40 + (i % 4) * 26);
+    window.__dbSpawn(kind, 1, W * 0.7 - (i % 3) * 24, mid - 40 + (i % 4) * 26);
   }
 
-  var scribble = box(function (g, S) {
-    g.lineWidth = 5;
-    g.beginPath();
-    for (var i = 0; i < 30; i++) {
-      g.moveTo(50 + (i % 7) * 30, 60 + (i % 6) * 34);
-      g.lineTo(78 + (i % 7) * 30, 92 + (i % 6) * 34);
-    }
-    g.stroke();
-  });
+  var start = window.__dbInfo();
+  var hpTrace = [];
+  var shotsSeen = 0;
 
-  // 大身体 + 一圈长刺：认真设计的怪
-  var design = box(function (g, S) {
-    var cx = S / 2, cy = S / 2, R = S * 0.34, r = S * 0.46;
-    g.beginPath();
-    for (var i = 0; i < 28; i++) {
-      var a = (i / 28) * Math.PI * 2 - Math.PI / 2;
-      var rr = i % 2 ? R : r;
-      var x = cx + Math.cos(a) * rr;
-      var y = cy + Math.sin(a) * rr;
-      if (i) g.lineTo(x, y);
-      else g.moveTo(x, y);
+  for (var step = 0; step < 60 * 12; step++) {
+    window.__dbStep(1 / 60, 1);
+    if (step % 30 === 0) {
+      var info = window.__dbInfo();
+      hpTrace.push(Math.round(info.hp[0] + info.hp[1]));
+      shotsSeen = Math.max(shotsSeen, info.shots);
     }
-    g.closePath();
-    g.fill();
-    g.beginPath();
-    g.arc(cx, cy, R * 0.96, 0, Math.PI * 2);
-    g.fill();
-  });
+  }
+  var end = window.__dbInfo();
 
-  var out = {
-    scribbleVsChonk: window.__dbSim(scribble, 1, 200).win,
-    designVs: [0, 1, 2].map(function (i) { return window.__dbSim(design, i, 200).win; }),
+  var nan = 0;
+  for (var u = 0; u < s.units.length; u++) {
+    if (!isFinite(s.units[u].hp) || !isFinite(s.units[u].x) || !isFinite(s.units[u].y)) nan++;
+  }
+
+  var renderErr = null;
+  try { window.__dbRender(); } catch (e) { renderErr = String(e); }
+
+  return {
+    size: [W, H],
+    start: { cnt: start.cnt, hp: start.hp.map(Math.round) },
+    end: { cnt: end.cnt, hp: end.hp.map(Math.round) },
+    kills: end.kills,
+    shotsSeen: shotsSeen,
+    hpTrace: hpTrace,
+    nan: nan,
+    err: end.err,
+    renderErr: renderErr,
   };
-  return out;
 };

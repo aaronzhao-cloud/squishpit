@@ -41,7 +41,7 @@ If the first thing you see is nine pages of instructions, the game has not decid
 
 **Paint War** — you hold the mouse and scribble, and every swipe paints soldiers. Five kinds fight each other, eight of the same kind that stay together for eight seconds merge into a giant, and you can draw fences or drop mines on anyone, including your own side. Nothing is on the field at the start, which means the first three seconds are just you drawing. [Play Paint War](/games/paint-war/).
 
-**Draw Battle** — you draw one creature on a pad, and the drawing becomes the fighter. A fat filled body gives armour and health, spikes trade health for damage, hollow outlines fall apart. Three opponents, each one built to punish a different lazy drawing. [Play Draw Battle](/games/draw-battle/).
+**Draw Battle** — paint one army, then paint the other, and they start fighting the moment they see each other. Soldiers, archers, mages, brutes and knights, plus walls that stall a charge and mines that blow up whoever steps on them, friends included. [Play Draw Battle](/games/draw-battle/).
 
 ## What to skip
 

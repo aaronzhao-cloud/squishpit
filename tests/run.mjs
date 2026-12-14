@@ -113,53 +113,56 @@ const num = (v) => (typeof v === 'number' && isFinite(v) ? v : NaN);
 
 const SUITE = [
   {
-    name: 'draw-battle：形状 → 属性',
-    page: '/game/draw-battle/',
-    case: 'draw-stats',
-    verify(r) {
-      const f = [];
-      check(f, r.blob && r.blob.hp > 130, '实心大圆要够肉', r.blob && r.blob.hp);
-      check(f, r.blob && r.blob.armor >= 0.2, '实心大圆要有护甲', r.blob && r.blob.armor);
-      check(f, r.star && r.blob && r.star.atk > r.blob.atk * 1.25, '带刺的伤害要明显高于圆', r.star && [r.star.atk, r.blob.atk]);
-      check(f, r.star && r.star.pierce > 0.15, '带刺的要破甲', r.star && r.star.pierce);
-      check(f, r.line && r.line.armor < 0.12, '细线不该有护甲', r.line && r.line.armor);
-      check(f, r.line && r.line.hp < 90, '细线不该肉', r.line && r.line.hp);
-      check(f, r.scribble && r.scribble.quality < 80, '乱涂评分不该高', r.scribble && r.scribble.quality);
-      ['blob', 'star', 'line', 'scribble'].forEach((k) => {
-        const b = r[k];
-        check(f, b && b.sprite && b.w > 0 && b.h > 0, k + ' 必须能生成 sprite', b && [b.w, b.h, b.sprite]);
-      });
-      return f;
-    },
-  },
-  {
-    name: 'draw-battle：真的会开打并打完',
-    page: '/game/draw-battle/',
-    case: 'draw-fight',
-    verify(r) {
-      const f = [];
-      check(f, r.foes >= 3, '三个对手都要建出来', r.foes);
-      check(f, num(r.start.p) < num(r.start.pmax), '开场对冲要掉血', [r.start.p, r.start.pmax]);
-      check(f, num(r.start.px) > 0 && num(r.start.px) < 720, '我方要在画布里', r.start.px);
-      check(f, num(r.start.ex) > 0 && num(r.start.ex) < 720, '敌方要在画布里（不能跑到画布外）', r.start.ex);
-      check(f, num(r.start.ew) > 4, '敌方的宽度要正常', r.start.ew);
-      check(f, r.end.finite, '全场血量必须是有限数字（NaN 会导致打不死）', r.end);
-      check(f, r.end.over === true, '90 秒内必须分出胜负', r.end);
-      check(f, num(r.end.p) <= 0 || num(r.end.e) <= 0, '结束时要有一方血量归零', [r.end.p, r.end.e]);
-      check(f, r.rendered === true, '战斗画面渲染不报错', r.rendered);
-      return f;
-    },
-  },
-  {
-    name: 'draw-battle：乱涂打不过胖对手',
+    name: 'draw-battle：两边画兵真的会互相打',
     page: '/game/draw-battle/',
     case: 'draw-sim',
     verify(r) {
       const f = [];
-      check(f, num(r.scribbleVsChonk) < 0.12, '乱涂对 Chonk 胜率要很低', r.scribbleVsChonk);
-      check(f, num(r.designVs[0]) > 0.6, '认真设计的怪要能赢 Pip', r.designVs[0]);
-      check(f, num(r.designVs[1]) > 0.6, '认真设计的怪要能赢 Chonk', r.designVs[1]);
-      check(f, num(r.designVs[2]) > 0.6, '认真设计的怪要能赢 Vex', r.designVs[2]);
+      check(f, r.start.cnt[0] === 10 && r.start.cnt[1] === 10, '两边各 10 个兵都要生成', r.start.cnt);
+      check(f, num(r.end.hp[0]) < num(r.start.hp[0]), '蓝队要掉血', [r.start.hp, r.end.hp]);
+      check(f, num(r.end.hp[1]) < num(r.start.hp[1]), '红队要掉血', [r.start.hp, r.end.hp]);
+      check(f, r.kills[0] + r.kills[1] > 0, '打到 12 秒必须有人死', r.kills);
+      check(f, r.shotsSeen > 0, '弓箭手/法师要有弹道', r.shotsSeen);
+      check(f, r.nan === 0, '不能出现 NaN 的单位', r.nan);
+      check(f, r.err === 0, '主循环不能吞错误', r.err);
+      check(f, !r.renderErr, '渲染不能报错', r.renderErr);
+      return f;
+    },
+  },
+  {
+    name: 'draw-battle：一局能打完 + 墙能挡 + 地雷会炸',
+    page: '/game/draw-battle/',
+    case: 'draw-fight',
+    verify(r) {
+      const f = [];
+      check(f, r.battle.winner !== 'none', '45 秒内必须有一边被打光', r.battle);
+      check(f, r.battle.secs < 45, '分出胜负不能拖太久', r.battle.secs);
+      check(f, r.battle.kills[0] + r.battle.kills[1] >= 8, '至少要死掉一整边', r.battle.kills);
+      check(f, r.wall.countStart === 5, '5 段墙都要立起来', r.wall);
+      check(f, num(r.wall.hpEnd) < num(r.wall.hpStart) - 30, '墙要被啃掉血（不然挡不住人）', r.wall);
+      check(f, r.mine.placed === 1, '地雷要能放下', r.mine);
+      check(f, num(r.mine.hpAfter) < num(r.mine.hpBefore) - 40, '地雷要炸伤旁边的人', r.mine);
+      check(f, r.mine.left === 0, '炸完要消失', r.mine.left);
+      check(f, r.nan === 0, '不能出现 NaN 的单位', r.nan);
+      return f;
+    },
+  },
+  {
+    name: 'draw-battle：红蓝两队一眼分得清',
+    page: '/game/draw-battle/',
+    case: 'draw-stats',
+    verify(r) {
+      const f = [];
+      ['sword', 'archer', 'mage', 'axe', 'knight'].forEach((k) => {
+        const s = r.sprites[k];
+        check(f, s && s.w > 40 && s.h > 40, k + ' 立绘要画出来', s && [s.w, s.h]);
+        check(f, s && !s.identical, k + ' 红蓝两队不能是同一张图', s && s.identical);
+        check(f, s && s.red.r > s.blue.r + 25, k + ' 红队要更红', s && [s.blue, s.red]);
+        check(f, s && s.blue.b > s.blue.r + 15, k + ' 蓝队要更蓝', s && s.blue);
+      });
+      check(f, r.palette === 7, '调色板 7 个工具（5 兵 + 墙 + 雷）', r.palette);
+      check(f, r.icons === 5, '5 个兵种图标要注入', r.icons);
+      check(f, r.spawned === 5 && r.bad.length === 0, '5 个兵种数值都要有限且为正', r.bad);
       return f;
     },
   },

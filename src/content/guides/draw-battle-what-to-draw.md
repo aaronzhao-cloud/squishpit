@@ -1,59 +1,60 @@
 ---
-title: "Draw Battle: What to Draw to Beat Chonk and Vex"
-description: "The shape you draw becomes your fighter's stats. Fat bodies beat Vex, spiky bodies beat Chonk, and a scribble loses to all three. Here is the drawing that works."
-seoTitle: "Draw Battle Strategy — What Shape Beats Which Opponent"
-heading: "What to draw to beat Chonk and Vex"
-intro: "Draw Battle grades your drawing and then makes you fight with it. Since the drawing is the stat block, the strategy is drawing, not clicking. Three opponents, three different answers."
+title: "Draw Battle: army composition that actually works"
+description: "Draw Battle has no win screen — you paint both armies. That means the strategy is what you put on the field: front line, ranged, walls, and why mines are a trap for your own side."
+seoTitle: "Draw Battle Strategy — Army Composition, Walls and Mines"
+heading: "How to build an army that wins"
+intro: "Draw Battle has no opponent and no win screen. You paint both sides, so the only thing you are playing against is your own setup — and a field that looks good fighting. Here is what each unit is for, how to mix them, and where walls and mines earn their place."
 updated: "December 2026"
 game: "draw-battle"
 order: 3
 ---
 
-There is no character select in Draw Battle. You get a pad, a pen, and whatever shape you put on it — and that shape becomes your health, your damage, your armour, and how fast you swing.
+The first thing to understand: you are not trying to beat the game. You paint the blue side, you paint the red side, and the game starts the second they can see each other. So "strategy" here means knowing what each unit does when it is out there on its own.
 
-Four things get measured:
+## What each unit is actually for
 
-- **Body** — how much solid area you filled. Big filled bodies are health and armour.
-- **Thickness** — whether that area is a real body or a thin line that merely traces one.
-- **Spikes** — pointy bits on the outline. They convert health into damage that ignores armour.
-- **Completeness** — whether it is one connected shape or five scribbles floating near each other.
+| Unit | Health | Damage | Reach | Speed | Use it for |
+|---|---|---|---|---|---|
+| Soldier | 120 | 9 | short | normal | The line. Cheap, holds ground, dies first |
+| Archer | 80 | 8 | long | normal | Damage from behind the line. Fragile up close |
+| Mage | 70 | 7 + splash | medium | slow | Breaking clumps. Splash hits whoever is packed |
+| Brute | 210 | 17 | short | slow | Trades badly one-on-one, wins by arriving after the fight starts |
+| Knight | 160 | 11 | short | fast | Rushing archers and mages before they get shots off |
 
-A thin vertical line is not a body. It scores high on fill because it fills its own bounding box, but the thickness check catches it: roughly 8% armour and around 80 health. That is the trap almost everyone falls into first.
+Two things follow from that table. Archers and mages lose any fight at close range, so they need somebody standing in front of them. And brutes are only good when they are not the first thing the enemy reaches — they walk in slow, hit late, and that is fine if the soldiers are already busy.
 
-## Pip — the free win
+## Composition: 40 / 40 / 20
 
-Pip has 85 health, hits for 8, and has almost no armour. Any connected shape with a filled body wins this. If you lose to Pip, your drawing is not connected or not filled.
+For a fight that reads well and lasts more than three seconds:
 
-Use Pip to test a shape, not to feel good.
+- **40% front line** — soldiers, with one brute for every four soldiers
+- **40% ranged** — archers mostly, a mage or two for clumps
+- **20% fast** — knights, held in the middle, sent in after the lines meet
 
-## Chonk — the answer is spikes
+That last part is the fun bit. Knights painted at the back arrive after the soldiers are locked up, and they go straight through to the archers. Paint them at the front and they die charging into a wall of shields.
 
-Chonk has 280 health, 14 damage, and blocks the first 8 damage of every hit. That block is the whole fight: if your attacks land for 10, you are doing 2 damage per swing and Chonk will outlast you by a mile.
+## Walls: tempo, not defence
 
-Spikes are the counter. A spiky outline adds damage that punches through armour, so instead of 10-minus-8 you land something Chonk cannot shrug off. The drawing that works is a **big body with spikes along the outline** — the body keeps you alive long enough for the spikes to matter.
+A wall is not a shield, it is a delay. Troops stop and chew through it, which buys your archers two or three free volleys. That is the whole value.
 
-A fat, smooth, spikeless body loses to Chonk no matter how much health you give it. You will sit there trading 2 damage per swing.
+- Put walls in front of your ranged units, never in front of your own melee — you will trap your own charge
+- Two or three segments beat one long one, because troops split around the gaps
+- A wall with archers behind it and mines in the gap is the strongest setup in the game
 
-## Vex — the answer is mass
+## Mines: your own troops walk into them too
 
-Vex is fast: 15.5 damage on a 0.30 second swing, plus dodge and a bit of pierce. Light, thin, fast drawings lose because Vex lands twice as often as you do and dodges a chunk of what you throw.
+Mines do not check team. A mine in the middle of the field will blow up whoever gets there first, and quite often that is your own front line pushing forward.
 
-The counter is armour and health, which means a **fat, solid, low-spike body**. Not a thin one, not a spiky star — a heavy blob. You take the hits, you swing slower, and you win because Vex's damage per second cannot get through 35%+ armour before your bigger hits add up.
+So place them where your troops are *not* going: in the gap of a wall, on the flank your enemy's knights will take, or right under the enemy's archers before the fight starts. Never mine your own approach lane — you will delete your own charge and laugh once, then stop doing it.
 
-## The two shapes worth learning
+## Sizing the fight
 
-| Opponent | Draw this | Why |
-|---|---|---|
-| Pip | anything connected and filled | Pushover, use it to check your shape is one piece |
-| Chonk | fat body + spikes on the outline | Spikes ignore the 8-damage block |
-| Vex | fat body, few or no spikes | Armour and health beat speed |
+Ten to twenty-five units per side is the sweet spot. Below ten it is over before you can watch it. Above forty it turns into a blur where individual hits stop mattering — which is entertaining exactly once.
 
-## Reading the grade
+Use a wider brush and one long drag to lay down a line quickly, then switch to a small brush to place mages and knights one at a time. Right-drag erases anything you regret.
 
-The chip under the pad shows a letter and a number. **S** means one connected, filled, thick body. **D** means a scribble. The chip also tells you what is missing — "hollow", "thin", "no spikes" — so treat it as the game telling you the answer before the fight.
+## The mistake everyone makes first
 
-## The mistake that costs the most
+Painting both armies in the same place. If the two sides start overlapping, the fight begins instantly in the middle of a pile of bodies and you cannot see what any unit did. Leave a gap — roughly a third of the field — and let them walk into each other. That walk is where the comedy lives.
 
-Drawing fast. A quick sketch is usually several disconnected strokes, which scores as incomplete and falls apart in the fight. Slow down: one closed outline, fill it in, then add spikes with deliberate single strokes.
-
-If you want the honest shortcut: draw a fat blob, add six to ten spikes, and you can beat all three. Then take spikes off for Vex and you have the full game solved. [Play Draw Battle](/games/draw-battle/) and try the fat-spiky body against Chonk first — that fight teaches the armour-piercing rule faster than any explanation.
+[Play Draw Battle](/games/draw-battle/) and try one fight with a wall, archers behind it, and knights held back. Then repaint the red side to break exactly that setup. That loop is the game.

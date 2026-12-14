@@ -3,87 +3,64 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
-<title>Draw Battle — your shape decides the fight</title>
-<meta name="description" content="Draw a creature and it fights for you. Fat bodies get armour and health, spikes get damage and pierce armour, hollow scribbles fall apart. Pick Pip, Chonk or Vex — each one punishes a different kind of shape." />
+<title>Draw Battle — paint two armies, watch them fight</title>
+<meta name="description" content="Drag to paint a little army, then paint the other side and watch them fight. Soldiers, archers, mages, brutes, knights, plus walls and mines. No start button, no rules to read." />
 <meta name="robots" content="noindex, follow" />
 <link rel="canonical" href="https://squishpit.pages.dev/games/draw-battle/" />
-<meta name="theme-color" content="#fff6ea" />
+<meta name="theme-color" content="#fdfbf6" />
 <link rel="stylesheet" href="style.css" />
 </head>
 <body>
 <div class="app">
 
-  <a class="home" href="/">&lsaquo; SquishPit</a>
-  <button id="mute" class="icon" aria-label="toggle sound">
-    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-      <path class="spk-on" d="M4 9.5h3.2L12 5.5v13l-4.8-4H4z" fill="currentColor"/>
-      <path class="spk-on" d="M15.5 8.6a4.4 4.4 0 0 1 0 6.8M18 6a7.6 7.6 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
-      <path class="spk-off" d="M4 9.5h3.2L12 5.5v13l-4.8-4H4z" fill="currentColor"/>
-      <path class="spk-off" d="M15.5 9.5l5 5M20.5 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
-    </svg>
-  </button>
+  <header class="top">
+    <a class="back" href="/" title="SquishPit">&lsaquo;</a>
+    <span class="brand">Draw Battle</span>
+    <span class="top-hint">drag to paint &middot; right-drag to erase &middot; scroll to resize brush</span>
+    <div class="top-actions">
+      <button id="btn-pause" class="ghost">Pause</button>
+      <button id="btn-clear" class="ghost">Clear</button>
+      <button id="btn-mute" class="ghost">Sound on</button>
+    </div>
+  </header>
 
-  <!-- 画板 -->
-  <section id="screen-draw" class="screen">
-    <p class="hint">draw one solid creature — fat = armour, spikes = damage, bigger = more health</p>
+  <main class="stage">
+    <canvas id="arena"></canvas>
+    <div class="empty" id="empty">
+      <strong>paint an army, then paint the other one</strong>
+      <span>pick a unit below and drag on the field &middot; they start fighting the moment they see each other</span>
+      <button class="demo" id="demo-btn">or watch a demo fight</button>
+    </div>
+    <div class="counts" id="counts"></div>
+  </main>
 
-    <div class="pad-wrap">
-      <canvas id="pad" width="320" height="320"></canvas>
-      <p id="empty-tip" class="empty-tip">drag here to draw</p>
+  <div class="bar">
+    <div class="teampick" role="group" aria-label="which side you paint">
+      <button data-team="0" class="on"><i style="background:#2f6fe0"></i>Blue</button>
+      <button data-team="1"><i style="background:#e5382f"></i>Red</button>
     </div>
 
-    <div id="mystats" class="stats"><span class="dim">nothing yet — draw something</span></div>
-
-    <div class="row">
-      <button id="undo" class="ghost">Undo</button>
-      <button id="clear" class="ghost">Clear</button>
-      <button id="save" class="ghost">Keep</button>
-      <button id="fight" class="primary">Fight &#8594;</button>
+    <div class="palette" aria-label="units">
+      <button data-tool="sword" class="on" title="Soldier — cheap all-rounder (1)"><span class="lbl">Soldier</span></button>
+      <button data-tool="archer" title="Archer — shoots from the back (2)"><span class="lbl">Archer</span></button>
+      <button data-tool="mage" title="Mage — slow fireball, splash damage (3)"><span class="lbl">Mage</span></button>
+      <button data-tool="axe" title="Brute — slow, hits like a truck (4)"><span class="lbl">Brute</span></button>
+      <button data-tool="knight" title="Knight — fast, charges in (5)"><span class="lbl">Knight</span></button>
+      <span class="sep"></span>
+      <button data-tool="wall" title="Wall — blocks and soaks damage (6)">
+        <svg viewBox="0 0 28 28" width="24" height="24" aria-hidden="true"><rect x="4" y="6" width="20" height="16" rx="2" fill="#a97a4d" stroke="#7d552f" stroke-width="1.6"/><path d="M4 12h20M4 18h20M11 6v6M17 12v6M11 18v4" stroke="#7d552f" stroke-width="1.4"/></svg>
+        <span class="lbl">Wall</span>
+      </button>
+      <button data-tool="mine" title="Mine — explodes when anyone walks over it (7)">
+        <svg viewBox="0 0 28 28" width="24" height="24" aria-hidden="true"><ellipse cx="14" cy="19" rx="9" ry="5" fill="#4a4340"/><path d="M5 19a9 5 0 0 1 18 0z" fill="#6d645f"/><circle cx="14" cy="11" r="2.2" fill="#ff5a4d"/></svg>
+        <span class="lbl">Mine</span>
+      </button>
     </div>
 
-    <p class="foes-label">pick your opponent</p>
-    <div id="foes" class="foes" aria-label="opponents"></div>
-
-    <div id="gallery" class="gallery" aria-label="saved creatures"></div>
-  </section>
-
-  <!-- 战场 -->
-  <section id="screen-battle" class="screen hidden">
-    <div class="hud">
-      <div class="side">
-        <div class="name" id="pname">You</div>
-        <div class="tag" id="ptag"></div>
-        <div class="hpbar"><i class="ghost" id="pghost"></i><i id="php"></i></div>
-        <div class="statline" id="pstat"></div>
-      </div>
-      <div class="vs">VS</div>
-      <div class="side right">
-        <div class="name" id="ename">Blob</div>
-        <div class="tag" id="etag"></div>
-        <div class="hpbar"><i class="ghost" id="eghost"></i><i id="ehp"></i></div>
-        <div class="statline" id="estat"></div>
-      </div>
-    </div>
-
-    <canvas id="arena" width="720" height="360"></canvas>
-
-    <div class="ragebar" title="每次命中都攒怒气，满了点一下来一记大的">
-      <span class="rage-label">RAGE</span>
-      <span class="rage-track"><i id="ragefill"></i></span>
-      <button id="smash" class="smash" disabled>SMASH</button>
-    </div>
-
-    <div id="result" class="result hidden">
-      <h2 id="result-title">You win</h2>
-      <p id="result-sub" class="sub"></p>
-      <div class="row">
-        <button id="rematch" class="primary">Again</button>
-        <button id="newdraw" class="ghost">Draw new</button>
-      </div>
-    </div>
-  </section>
+    <div class="meta">brush <b id="brush">normal</b></div>
+  </div>
 
 </div>
-<script src="game.js?v=20261217b"></script>
+<script src="game.js?v=20261218b"></script>
 </body>
 </html>
