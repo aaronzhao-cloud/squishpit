@@ -22,8 +22,8 @@ export const games: Game[] = [
     title: 'Paint War',
     seoTitle: 'Paint War — Paint an Army, Watch It Fight Itself',
     description:
-      'Hold and drag to paint soldiers: mage, archer, swordsman, axeman and mounted knight. Each kind is its own side and they all fight each other.',
-    intro: 'Drag across the field. Every swipe paints another soldier, and they fight. That is the whole game.',
+      'Hold and drag anywhere to paint soldiers: mage, archer, swordsman, axeman and mounted knight. Each kind is its own side, they roam the whole field, mages and archers shoot from range, and knights flatten people with a charge.',
+    intro: 'Drag across the field. Every swipe paints another soldier, and all five kinds fight each other. Mages and archers keep their distance and shoot; knights build up a charge and bowl through whoever is in front; swordsmen and axemen have to close in.',
     embed: '/game/paint-war/',
     tile: '/tiles/paint-war.jpg',
     height: 470,
@@ -31,7 +31,7 @@ export const games: Game[] = [
     controls: [
       { label: 'Pick', value: 'choose one of five fighters in the tray at the bottom' },
       { label: 'Paint', value: 'hold the mouse down and drag — a soldier appears every few pixels' },
-      { label: 'Watch', value: 'every kind is its own side, so they all attack each other' },
+      { label: 'Watch', value: 'every kind is its own side — mages and archers snipe from range, knights charge' },
     ],
     live: true,
   },
