@@ -61,7 +61,7 @@ const crumbLd = {
 
   <div class="stage-foot">
     <a class="btn ghost" href={`/game/${game.slug}/`}>Full screen</a>
-    <span class="tap">Tap the field and it starts. No start button.</span>
+    <span class="tap">{game.frameHint || 'Tap the field and it starts. No start button.'}</span>
   </div>
 
   {game.controls.length > 0 && (

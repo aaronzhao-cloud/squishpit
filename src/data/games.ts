@@ -69,6 +69,31 @@ export const games: Game[] = [
     ],
     live: true,
   },
+  {
+    slug: 'draw-beast',
+    title: 'Draw Beast',
+    seoTitle: 'Draw Beast — draw a creature, it fights for you',
+    description:
+      'Draw one creature on a pad and it becomes a fighter. A fat filled body is health and armour, zig-zag edges are damage that cuts through blocks, thin lightweight outlines are fast. Then climb five opponents, each built to punish a different lazy drawing.',
+    intro:
+      'The drawing is the stat block. Filled area becomes health, line thickness becomes armour, the raggedness of your outline becomes damage and armour-piercing, and anything small and thin gets speed and dodge instead. Nothing is drawn for you: the creature on the pad is the creature in the fight, scaled up and swinging. Five opponents wait in order — Pip teaches you the controls, Thistle punishes armour stacking, Chonk blocks seven damage off every hit so smooth bodies cannot hurt it, Vex outruns anything heavy, and Warden heals faster than a lazy drawing can hit. When you lose, the game tells you exactly which part of the drawing lost it.',
+    blurb: 'Draw one creature. Solid is tanky, spiky hits hard, thin is fast. Five opponents.',
+    frameWidth: 980,
+    frameHint: 'Draw straight onto the pad. The beast in the fight is exactly what you drew.',
+    embed: '/game/draw-beast/',
+    tile: '/tiles/draw-beast.jpg',
+    height: 620,
+    tags: ['drawing', 'battle', 'creature'],
+    controls: [
+      { label: 'Draw', value: 'drag on the pad — stats and a build grade update as you go' },
+      { label: 'Shape', value: 'colour the inside in for health, thicken the outline for armour, zig-zag the edge for damage' },
+      { label: 'Colour', value: 'five ink colours, purely for you' },
+      { label: 'Fight', value: 'pick a fight, then choose an opponent from the ladder' },
+      { label: 'Ladder', value: 'five opponents unlock one at a time; each punishes a different lazy shape' },
+      { label: 'After', value: 'the result screen tells you which stat lost the fight, not just that you lost' },
+    ],
+    live: true,
+  },
 ];
 
 export function getGame(slug: string): Game | undefined {

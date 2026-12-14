@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+<title>Draw Beast — draw a creature, it fights for you</title>
+<meta name="description" content="Draw one creature on a pad. The drawing becomes its stats: a fat filled body is health and armour, zig-zag edges are damage, thin lines are fast. Then climb five opponents, each built to punish a different lazy drawing." />
+<meta name="robots" content="noindex, follow" />
+<link rel="canonical" href="https://squishpit.pages.dev/games/draw-beast/" />
+<meta name="theme-color" content="#fdfbf6" />
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<div class="app">
+
+  <header class="top">
+    <a class="back" href="/" title="SquishPit">&lsaquo;</a>
+    <span class="brand">Draw Beast</span>
+    <span class="top-hint">one creature &middot; solid body = health, zig-zag edges = damage, thin = fast</span>
+    <div class="top-actions">
+      <button id="mute" class="ghost">Sound on</button>
+    </div>
+  </header>
+
+  <!-- 1. 画 -->
+  <section id="panel-draw" class="panel">
+    <div class="draw-grid">
+      <div class="pad-col">
+        <div class="padwrap">
+          <canvas id="pad" width="340" height="340"></canvas>
+          <div class="pad-hint" id="pad-hint">draw a creature here</div>
+        </div>
+        <div class="padtools">
+          <div id="colors" class="colors"></div>
+          <button id="undo" class="ghost">Undo</button>
+          <button id="wipe" class="ghost">Wipe</button>
+        </div>
+      </div>
+
+      <div class="side">
+        <h2>Your beast</h2>
+        <div id="stats" class="stats"><div class="stat empty">nothing drawn yet</div></div>
+        <div class="grade-row">
+          <div id="grade" class="grade g--"><b>—</b><span>build</span></div>
+          <p id="hint" class="hint">One connected shape. Fat body for health and armour, zig-zag edges for damage, thin and light for speed.</p>
+        </div>
+        <button id="next" class="primary" disabled>Pick a fight &rsaquo;</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. 选对手 -->
+  <section id="panel-foes" class="panel hidden">
+    <div class="foes-head">
+      <button class="ghost" data-back="draw">&lsaquo; Change beast</button>
+      <p>Five opponents, hardest last. Each one punishes a different lazy drawing.</p>
+    </div>
+    <div id="ladder" class="ladder"></div>
+  </section>
+
+  <!-- 3. 打 -->
+  <section id="panel-battle" class="panel hidden">
+    <div class="battle-head">
+      <button class="ghost" data-back="foes">&lsaquo; Opponents</button>
+      <span id="vs" class="vs"></span>
+    </div>
+    <div class="arena-wrap">
+      <canvas id="arena"></canvas>
+      <div id="result" class="result hidden"></div>
+    </div>
+  </section>
+
+</div>
+<script src="game.js?v=20261218a"></script>
+</body>
+</html>

@@ -167,6 +167,49 @@ const SUITE = [
     },
   },
   {
+    name: 'draw-beast：画法 → 属性说得通',
+    page: '/game/draw-beast/',
+    case: 'beast-stats',
+    verify(r) {
+      const f = [];
+      check(f, r.blob.hp > 300, '实心胖球要够肉', r.blob.hp);
+      check(f, r.blob.armor > 0.3, '实心胖球要有护甲', r.blob.armor);
+      check(f, r.blob.atk < 12, '胖球伤害要低', r.blob.atk);
+      check(f, r.blob.spd < 60, '胖球要慢', r.blob.spd);
+      check(f, r.blob.grade === 'S', '胖球评级该是 S', r.blob.grade);
+      check(f, r.spiky.atk > r.blob.atk * 1.6, '尖刺伤害要明显高于胖球', [r.blob.atk, r.spiky.atk]);
+      check(f, r.spiky.pierce > 0.25, '尖刺要有破甲', r.spiky.pierce);
+      check(f, r.thin.armor < 0.22, '空心细线不该有厚护甲', r.thin.armor);
+      check(f, r.thin.spd > 65, '细线要快', r.thin.spd);
+      check(f, r.thin.grade !== 'S', '细线不该拿 S', r.thin.grade);
+      check(f, r.scribble.hp < r.blob.hp * 0.6, '乱涂血量要低', [r.scribble.hp, r.blob.hp]);
+      check(f, r.scribble.atk < r.spiky.atk * 0.75, '乱涂伤害不能靠毛刺蒙高分', [r.scribble.atk, r.spiky.atk]);
+      check(f, r.scribble.grade === 'C' || r.scribble.grade === 'D', '乱涂评级要低', r.scribble.grade);
+      check(f, r.blank.empty === true, '空白画板要判成空', r.blank);
+      return f;
+    },
+  },
+  {
+    name: 'draw-beast：打起来并且克制关系成立',
+    page: '/game/draw-beast/',
+    case: 'beast-fight',
+    verify(r) {
+      const f = [];
+      check(f, r.spikyVsChonk.win === true, '尖刺怪要能打过 Chonk', r.spikyVsChonk);
+      check(f, r.blobVsChonk.win === false, '胖球必须打不过 Chonk（这是设计课堂）', r.blobVsChonk);
+      check(f, r.blobVsChonk.dealt / Math.max(1, r.blobVsChonk.hits) < 5, '胖球每下应被 Chonk 的格挡吃掉大半', r.blobVsChonk);
+      check(f, r.spikyVsPip.win === true, '尖刺怪打 Pip 应该是赢', r.spikyVsPip);
+      check(f, r.scribbleVsPip.hits > 0, '乱涂也要能打到人（不能完全打不动）', r.scribbleVsPip);
+      ['spikyVsChonk', 'blobVsChonk', 'scribbleVsPip', 'spikyVsPip'].forEach((k) => {
+        check(f, r[k].over === true, k + ' 要能打完', r[k]);
+        check(f, r[k].nan === 0, k + ' 不能出现 NaN', r[k]);
+        check(f, r[k].rendered === true, k + ' 渲染不能报错', r[k].renderErr);
+      });
+      check(f, r.err === 0, '主循环不能吞错误', r.err);
+      return f;
+    },
+  },
+  {
     name: 'paint-war：合体大块头有攻击力',
     page: '/game/paint-war/',
     case: 'paint-fuse',
