@@ -10,7 +10,13 @@ window.__runTest = function () {
     window.__ppSpawn(1, 400 + (i % 4) * 12, f.top + 120 + Math.floor(i / 4) * 12, { side: 0 });
   }
 
-  for (var t = 0; t < 60 * 11; t++) window.__ppUpdate(1 / 60);
+  // 清掉刷出来的波次怪，保证这 8 个兵不被打散，专注测合体判定
+  for (var t = 0; t < 60 * 11; t++) {
+    window.__ppUpdate(1 / 60);
+    if (A.units.some(function (u) { return u.side === 1; })) {
+      A.units = A.units.filter(function (u) { return u.side !== 1; });
+    }
+  }
 
   var champs = A.units.filter(function (u) { return u.big; });
   return {

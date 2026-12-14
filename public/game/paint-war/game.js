@@ -418,6 +418,23 @@
 
   KINDS.forEach((k) => { SPR[k.id] = buildSprite(k.id); });
 
+  // 敌方专用配色：同一张立绘染成红色系，敌我一眼分得清（形状还是那个兵种）
+  const SPR_FOE = {};
+  Object.keys(SPR).forEach((id) => {
+    const src = SPR[id];
+    const c = document.createElement('canvas');
+    c.width = src.width;
+    c.height = src.height;
+    const g = c.getContext('2d');
+    g.drawImage(src, 0, 0);
+    g.globalCompositeOperation = 'source-atop';
+    g.globalAlpha = 0.62;
+    g.fillStyle = '#e5382f';
+    g.fillRect(0, 0, c.width, c.height);
+    g.globalCompositeOperation = 'source-over';
+    SPR_FOE[id] = c;
+  });
+
 // ---------- 状态 ----------
   const FIELD = { top: 96, bottom: 0 };
 
@@ -1546,17 +1563,6 @@
       const m = state.mines[i];
       const armed = m.arm <= 0;
       const bl = armed ? 0.65 + 0.35 * Math.sin(m.t * 5) : 0.35 + 0.65 * Math.abs(Math.sin(m.t * 24));
-      // 敌方：脚下一圈警告红
-      if (u.foe) {
-        ctx.globalAlpha = 0.32 + 0.12 * Math.sin(state.t * 6 + u.seed);
-        ctx.strokeStyle = '#e5382f';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.ellipse(u.x, u.y + 1, k.r * 1.55 * depth * SCALE * bf, k.r * 0.5 * depth * SCALE * bf, 0, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.globalAlpha = 1;
-      }
-
       // 影子
       ctx.fillStyle = 'rgba(43,39,36,0.10)';
       ctx.beginPath();
@@ -1627,12 +1633,12 @@
       if (u.big) {
         const pr = k.r * 2.1 * depth * SCALE;
         ctx.globalAlpha = 0.16 + 0.06 * Math.sin(state.t * 3);
-        ctx.fillStyle = k.color;
+        ctx.fillStyle = u.foe ? '#e5382f' : k.color;
         ctx.beginPath();
         ctx.ellipse(u.x, u.y + 1, pr, pr * 0.38, 0, 0, Math.PI * 2);
         ctx.fill();
         ctx.globalAlpha = 0.42;
-        ctx.strokeStyle = k.color;
+        ctx.strokeStyle = u.foe ? '#e5382f' : k.color;
         ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.ellipse(u.x, u.y + 1, pr * 0.8, pr * 0.3, 0, 0, Math.PI * 2);
@@ -1674,7 +1680,7 @@
       ctx.translate(x, y);
       ctx.scale(u.dir, 1);
       if (u.flash > 0) ctx.globalAlpha = 0.45;
-      ctx.drawImage(SPR[k.id], -s2 / 2, -t2, s2, s2);
+      ctx.drawImage((u.foe ? SPR_FOE : SPR)[k.id], -s2 / 2, -t2, s2, s2);
       ctx.restore();
     }
 
@@ -1693,7 +1699,7 @@
         ctx.moveTo(-L, 0);
         ctx.lineTo(0, 0);
         ctx.stroke();
-        ctx.fillStyle = '#e8f4ff';
+        ctx.fillStyle = s.side === 1 ? '#ffd7d2' : '#e8f4ff';
         ctx.strokeStyle = DARK;
         ctx.lineWidth = 2;
         ctx.beginPath();
@@ -1703,7 +1709,7 @@
         ctx.closePath();
         ctx.fill();
         ctx.stroke();
-        ctx.fillStyle = KINDS[1].color;
+        ctx.fillStyle = s.side === 1 ? '#e5382f' : KINDS[1].color;
         ctx.beginPath();
         ctx.moveTo(-L, 0);
         ctx.lineTo(-L + 12 * SCALE, -8 * SCALE);
@@ -1722,7 +1728,7 @@
         ctx.moveTo(-10 * SCALE, 0);
         ctx.lineTo(4 * SCALE, 0);
         ctx.stroke();
-        ctx.fillStyle = k.color;
+        ctx.fillStyle = s.side === 1 ? '#e5382f' : k.color;
         ctx.beginPath();
         ctx.arc(5 * SCALE, 0, 2.2 * SCALE, 0, Math.PI * 2);
         ctx.fill();
@@ -2318,9 +2324,14 @@
     const dt = Math.min((now - last) / 1000, 0.05);
     last = now;
     if (!window.__ppPaused) {
-      update(dt);
-      render();
-      drawRunOverlay();
+      try {
+        update(dt);
+        render();
+        drawRunOverlay();
+      } catch (err) {
+        state.errCount = (state.errCount || 0) + 1;
+        if (state.errCount < 4 && window.console) console.error('[paint-war]', err);
+      }
       countTick += dt;
       if (countTick > 0.2) {
         countTick = 0;
@@ -2338,6 +2349,8 @@
   window.__ppResize = resize;
   window.__ppRun = run;
   window.__ppStartRun = startRun;
+  window.__ppRender = render;
+  window.__ppSprite = (id, foe) => (foe ? SPR_FOE : SPR)[id];
 
   resize();
   window.addEventListener('resize', resize);

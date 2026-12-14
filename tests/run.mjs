@@ -177,6 +177,20 @@ const SUITE = [
     },
   },
   {
+    name: 'paint-war：渲染不炸 + 敌我配色分得开',
+    page: '/game/paint-war/',
+    case: 'paint-render',
+    verify(r) {
+      const f = [];
+      check(f, !r.renderError, '有栅栏有地雷时渲染不能报错', r.renderError);
+      check(f, r.errCount === 0, '主循环不能吞到错误', r.errCount);
+      check(f, r.foeMean.r > r.allyMean.r + 40, '敌方立绘要明显更红', [r.allyMean, r.foeMean]);
+      check(f, r.foeMean.r > r.foeMean.g, '敌方的红要压过绿', r.foeMean);
+      check(f, r.allyMean.g > r.allyMean.r, '我方还是原来的绿', r.allyMean);
+      return f;
+    },
+  },
+  {
     name: 'paint-war：低帧率（20fps）箭也要打中人',
     page: '/game/paint-war/',
     case: 'paint-shot',
