@@ -496,6 +496,56 @@
     return { x: s.x1 + dx * t, y: s.y1 + dy * t };
   }
 
+  // 两段线是否相交（判断攻击有没有被墙挡着）
+  function segCross(ax, ay, bx, by, cx, cy, ex, ey) {
+    const d = (bx - ax) * (ey - cy) - (by - ay) * (ex - cx);
+    if (Math.abs(d) < 1e-6) return false;
+    const t = ((cx - ax) * (ey - cy) - (cy - ay) * (ex - cx)) / d;
+    const u2 = ((cx - ax) * (by - ay) - (cy - ay) * (bx - ax)) / d;
+    return t > 0.02 && t < 0.98 && u2 >= 0 && u2 <= 1;
+  }
+
+  // 返回挡在 u 和目标之间的那段栅栏下标，没有就 -1
+  function fenceBetween(u, target) {
+    const fs = state.fences;
+    if (!fs.length) return -1;
+    const ay = u.y - 10 * SCALE;
+    const by = target.y - 10 * SCALE;
+    const minx = Math.min(u.x, target.x) - 6;
+    const maxx = Math.max(u.x, target.x) + 6;
+    const miny = Math.min(ay, by) - 40;
+    const maxy = Math.max(ay, by) + 40;
+    for (let i = 0; i < fs.length; i++) {
+      const f = fs[i];
+      if (f.x1 < minx && f.x2 < minx) continue;
+      if (f.x1 > maxx && f.x2 > maxx) continue;
+      if (f.y1 < miny && f.y2 < miny) continue;
+      if (f.y1 > maxy && f.y2 > maxy) continue;
+      if (segCross(u.x, ay, target.x, by, f.x1, f.y1, f.x2, f.y2)) return i;
+    }
+    return -1;
+  }
+
+  function chopFence(fi, u, k) {
+    const f = state.fences[fi];
+    f.hp -= k.atk * (u.big ? 2.2 : 1.5);
+    f.hit = 0.12;
+    const cp = fenceClosest(f, u.x, u.y);
+    for (let q = 0; q < 3; q++) {
+      state.parts.push({
+        x: cp.x + (Math.random() - 0.5) * 8,
+        y: cp.y - Math.random() * 14,
+        vx: (Math.random() - 0.5) * 90,
+        vy: -40 - Math.random() * 70,
+        size: 1.4 + Math.random() * 1.8,
+        color: q % 2 ? '#c98f52' : '#e6b884',
+        life: 0.25 + Math.random() * 0.2,
+      });
+    }
+    beep(150 + Math.random() * 40, 0.04, 'sine', 0.009);
+    if (f.hp <= 0) breakFence(fi);
+  }
+
   function breakFence(i) {
     const s = state.fences[i];
     for (let q = 0; q < 5; q++) {
@@ -1042,6 +1092,13 @@
             });
             beep(k.shot === 'arrow' ? 620 : 380, 0.05, 'sine', 0.011);
           } else {
+            // 近战：中间隔着一道墙就先砍墙，砍穿了才够得着人
+            const wall = fenceBetween(u, target);
+            if (wall >= 0) {
+              chopFence(wall, u, k);
+              if (k.charge && u.charge > 0.45) u.charge = 0;
+              continue;
+            }
             const charging = k.charge && u.charge > 0.45;
             const dmg = charging ? Math.round(k.atk * (1 + 1.2 * u.charge)) : k.atk;
             hit(target, dmg, charging ? { x: u.x, y: u.y, chargePush: 14 + 22 * u.charge } : null);
@@ -1075,10 +1132,7 @@
         if (u.cd <= 0) {
           u.cd = k.cd * 1.3;
           u.lunge = 4;
-          f.hp -= k.atk * (u.big ? 1.7 : 1.5);
-          f.hit = 0.12;
-          if (f.hp <= 0) breakFence(fi);
-          else if (Math.random() < 0.3) beep(150 + Math.random() * 40, 0.04, 'sine', 0.008);
+          chopFence(fi, u, k);
         }
       }
 
