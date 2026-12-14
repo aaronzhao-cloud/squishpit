@@ -3,7 +3,7 @@ title: "Browser Games With No Download: What Actually Matters"
 description: "What separates a browser game you can open in a tab from one that wants an install, an account, and your email. Six things to check before you click play."
 seoTitle: "Browser Games With No Download — 6 Things to Check First"
 heading: "Browser games with no download: what actually matters"
-intro: "Plenty of pages say \"play free in your browser\" and then ask for an install, a login, or 40MB of JavaScript. Here is the short checklist that separates the two, plus two games that pass it."
+intro: "Plenty of pages say \"play free in your browser\" and then ask for an install, a login, or 40MB of JavaScript. Here is the short checklist that separates the two, plus three games that pass it."
 updated: "December 2026"
 game: "paint-war"
 order: 1
