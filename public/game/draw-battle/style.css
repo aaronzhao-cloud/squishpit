@@ -226,11 +226,24 @@ button:active { transform: translateY(2px); }
 }
 
 .hpbar {
+  position: relative;
   height: 12px;
   border-radius: 99px;
   background: #f1e6d8;
   overflow: hidden;
 }
+.hpbar .ghost {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  right: auto;
+  background: #ffd9a8;
+  border-radius: 99px;
+  transition: width 0.45s cubic-bezier(0.22, 0.8, 0.3, 1);
+}
+.hpbar i { position: relative; z-index: 1; }
+.side.right .hpbar .ghost { left: auto; right: 0; }
 .hpbar i {
   display: block;
   height: 100%;
@@ -387,4 +400,66 @@ button:active { transform: translateY(2px); }
   font-weight: 700;
   color: #b4a696;
   font-variant-numeric: tabular-nums;
+}
+
+
+/* ---------- 怒气 ---------- */
+.ragebar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: min(720px, 100%);
+  margin: 2px auto 0;
+}
+.rage-label {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: #c0b1a0;
+}
+.rage-track {
+  flex: 1;
+  height: 10px;
+  border-radius: 99px;
+  background: #f1e6d8;
+  overflow: hidden;
+}
+.rage-track i {
+  display: block;
+  height: 100%;
+  width: 0%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #ffcf5c, #ff7a33);
+  transition: width 0.16s linear;
+}
+.smash {
+  font: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  padding: 6px 14px;
+  border-radius: 99px;
+  border: 2px solid #2b2724;
+  background: #fff;
+  color: #c8bcae;
+  cursor: not-allowed;
+  box-shadow: 0 2px 0 var(--line);
+}
+.smash.ready {
+  color: #fff;
+  background: #ff5b3d;
+  cursor: pointer;
+  animation: smashPulse 0.9s ease-in-out infinite;
+}
+@keyframes smashPulse {
+  0%, 100% { transform: scale(1); box-shadow: 0 2px 0 #c93a22; }
+  50% { transform: scale(1.07); box-shadow: 0 4px 12px rgba(255, 91, 61, 0.45); }
+}
+.foe .stars {
+  display: block;
+  font-size: 9px;
+  letter-spacing: 1px;
+  color: #ffb020;
+  line-height: 1;
+  margin-bottom: 1px;
 }

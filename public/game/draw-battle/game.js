@@ -207,7 +207,7 @@
     const maxHp = Math.round(55 + 82 * sizeK + 42 * fatK - 16 * spikeK * sizeK);
     const atk = Math.round((5.5 + 1.6 * spikeK + 1.2 * sizeK - 2.4 * fatK) * 1.7 * 10) / 10;
     const spd = Math.round(clamp(150 - 50 * fatK - 26 * sizeK, 45, 150));
-    const interval = clamp(1.05 - spd / 260, 0.42, 0.95);
+    const interval = clamp(0.72 - spd / 330, 0.3, 0.6);
 
     const traits = {
       sizeK,
@@ -243,158 +243,89 @@
     return out;
   }
 
-  // ---------- 对手（都是形状派生的，规则和你一样） ----------
+  // ---------- 对手：三档强度，形状自己长出来 ----------
   const FOE_DEFS = [
     {
+      id: 'pip',
+      hpMul: 0.74,
+      atkMul: 0.56,
+      name: 'Pip',
+      tier: 1,
+      tag: 'small · soft',
+      color: '#ffd166',
+      draw(g, S) {
+        const cx = S / 2, cy = S * 0.6, r = S * 0.155;
+        g.beginPath();
+        g.ellipse(cx, cy, r * 1.05, r, 0, 0, Math.PI * 2);
+        g.fill(); g.stroke();
+        g.beginPath();
+        g.moveTo(cx - r * 0.5, cy + r * 0.9);
+        g.lineTo(cx - r * 0.62, cy + r * 1.5);
+        g.moveTo(cx + r * 0.5, cy + r * 0.9);
+        g.lineTo(cx + r * 0.62, cy + r * 1.5);
+        g.moveTo(cx - r * 1.0, cy + r * 0.05);
+        g.lineTo(cx - r * 1.35, cy + r * 0.35);
+        g.moveTo(cx + r * 1.0, cy + r * 0.05);
+        g.lineTo(cx + r * 1.35, cy + r * 0.35);
+        g.stroke();
+        face(g, cx, cy, r);
+      },
+    },
+    {
       id: 'chonk',
+      hpMul: 0.9,
+      atkMul: 0.73,
       name: 'Chonk',
-      tag: 'tank · slowest',
+      tier: 2,
+      tag: 'fat · heavy hits',
       color: '#ff9f6e',
       draw(g, S) {
-        const cx = S / 2, cy = S * 0.57, r = S * 0.33;
+        const cx = S / 2, cy = S * 0.55, r = S * 0.34;
         g.beginPath();
-        g.ellipse(cx, cy, r * 1.04, r * 0.96, 0, 0, Math.PI * 2);
+        g.ellipse(cx, cy, r * 1.03, r * 0.95, 0, 0, Math.PI * 2);
         g.fill(); g.stroke();
-        // 小短腿
         g.beginPath();
-        g.moveTo(cx - r * 0.45, cy + r * 0.85);
-        g.lineTo(cx - r * 0.52, cy + r * 1.12);
-        g.moveTo(cx + r * 0.45, cy + r * 0.85);
-        g.lineTo(cx + r * 0.52, cy + r * 1.12);
+        g.moveTo(cx - r * 0.5, cy + r * 0.86);
+        g.lineTo(cx - r * 0.56, cy + r * 1.12);
+        g.moveTo(cx + r * 0.5, cy + r * 0.86);
+        g.lineTo(cx + r * 0.56, cy + r * 1.12);
         g.stroke();
-        // 小短手
-        g.beginPath();
-        g.moveTo(cx - r * 0.95, cy + r * 0.1);
-        g.lineTo(cx - r * 1.1, cy + r * 0.28);
-        g.moveTo(cx + r * 0.95, cy + r * 0.1);
-        g.lineTo(cx + r * 1.1, cy + r * 0.28);
-        g.stroke();
-        face(g, cx, cy, r);
+        [[-1, 1], [1, 1]].forEach(([sx, sy]) => {
+          g.beginPath();
+          g.ellipse(cx + sx * r * 1.12, cy + r * 0.18 * sy, r * 0.24, r * 0.3, 0, 0, Math.PI * 2);
+          g.fill(); g.stroke();
+        });
+        face(g, cx, cy, r * 0.92);
       },
     },
     {
-      id: 'prickle',
-      name: 'Prickle',
-      tag: 'spiky · damage',
+      id: 'vex',
+      hpMul: 0.94,
+      atkMul: 0.94,
+      name: 'Vex',
+      tier: 3,
+      tag: 'big · spiked',
       color: '#a97cf0',
       draw(g, S) {
-        const cx = S / 2, cy = S * 0.58, r = S * 0.14;
-        // 尖刺
-        const n = 14;
-        for (let i = 0; i < n; i++) {
-          const a = (i / n) * Math.PI * 2;
-          const x1 = cx + Math.cos(a) * r * 0.85;
-          const y1 = cy + Math.sin(a) * r * 0.85;
-          const x2 = cx + Math.cos(a + 0.12) * r * 2.1;
-          const y2 = cy + Math.sin(a + 0.12) * r * 2.1;
-          const x3 = cx + Math.cos(a + 0.26) * r * 0.85;
-          const y3 = cy + Math.sin(a + 0.26) * r * 0.85;
-          g.beginPath();
-          g.moveTo(x1, y1);
-          g.lineTo(x2, y2);
-          g.lineTo(x3, y3);
-          g.closePath();
-          g.fill(); g.stroke();
-        }
+        const cx = S / 2, cy = S * 0.55;
+        const n = 9, rOut = S * 0.42, rIn = S * 0.21;
         g.beginPath();
-        g.arc(cx, cy, r, 0, Math.PI * 2);
-        g.fill(); g.stroke();
-        face(g, cx, cy, r);
-      },
-    },
-    {
-      id: 'noodle',
-      name: 'Noodle',
-      tag: 'fast · frail',
-      color: '#4fd1a5',
-      draw(g, S) {
-        const cx = S / 2;
-        const top = S * 0.14;
-        const bot = S * 0.9;
-        const w = S * 0.055;
-        g.beginPath();
-        g.moveTo(cx - w, top);
-        g.lineTo(cx + w, top);
-        g.lineTo(cx + w * 0.8, bot);
-        g.lineTo(cx - w * 0.8, bot);
-        g.closePath();
-        g.fill(); g.stroke();
-        // 头
-        g.beginPath();
-        g.arc(cx, top + w * 0.6, w * 2.3, 0, Math.PI * 2);
-        g.fill(); g.stroke();
-        // 细腿
-        g.beginPath();
-        g.moveTo(cx - w * 0.6, bot);
-        g.lineTo(cx - w * 1.6, bot + S * 0.06);
-        g.moveTo(cx + w * 0.6, bot);
-        g.lineTo(cx + w * 1.6, bot + S * 0.06);
-        g.stroke();
-        face(g, cx, top + w * 0.6, w * 1.6);
-      },
-    },
-    {
-      id: 'boulder',
-      name: 'Boulder',
-      tag: 'biggest · slow',
-      color: '#a09283',
-      draw(g, S) {
-        const cx = S / 2, cy = S * 0.56, r = S * 0.36;
-        g.beginPath();
-        const pts = 11;
-        for (let i = 0; i <= pts; i++) {
-          const a = (i / pts) * Math.PI * 2;
-          const rr = r * (1 + 0.08 * Math.sin(i * 2.7));
+        for (let i = 0; i <= n * 2; i++) {
+          const a = (i / (n * 2)) * Math.PI * 2 - Math.PI / 2;
+          const rr = i % 2 ? rIn : rOut;
           const x = cx + Math.cos(a) * rr;
-          const y = cy + Math.sin(a) * rr * 0.95;
+          const y = cy + Math.sin(a) * rr * 0.98;
           i === 0 ? g.moveTo(x, y) : g.lineTo(x, y);
         }
         g.closePath();
         g.fill(); g.stroke();
-        // 裂纹
         g.beginPath();
-        g.moveTo(cx - r * 0.4, cy - r * 0.3);
-        g.lineTo(cx - r * 0.05, cy + r * 0.05);
-        g.lineTo(cx - r * 0.3, cy + r * 0.45);
+        g.moveTo(cx - rIn * 0.6, cy + rOut * 0.72);
+        g.lineTo(cx - rIn * 0.7, cy + rOut * 0.98);
+        g.moveTo(cx + rIn * 0.6, cy + rOut * 0.72);
+        g.lineTo(cx + rIn * 0.7, cy + rOut * 0.98);
         g.stroke();
-        face(g, cx, cy, r);
-      },
-    },
-    {
-      id: 'fang',
-      name: 'Fang',
-      tag: 'all-round',
-      color: '#ff5c8a',
-      draw(g, S) {
-        const cx = S / 2, cy = S * 0.58;
-        const w = S * 0.22, h = S * 0.3;
-        // 带尖角的方身
-        g.beginPath();
-        g.moveTo(cx - w, cy + h);
-        g.lineTo(cx - w * 1.15, cy - h * 0.15);
-        g.lineTo(cx - w * 0.45, cy - h * 1.05);
-        g.lineTo(cx + w * 0.45, cy - h * 1.05);
-        g.lineTo(cx + w * 1.15, cy - h * 0.15);
-        g.lineTo(cx + w, cy + h);
-        g.closePath();
-        g.fill(); g.stroke();
-        // 尖牙
-        g.beginPath();
-        for (let i = -1; i <= 1; i += 2) {
-          const x = cx + i * w * 0.42;
-          g.moveTo(x - w * 0.12, cy + h * 0.55);
-          g.lineTo(x, cy + h * 0.95);
-          g.lineTo(x + w * 0.12, cy + h * 0.55);
-        }
-        g.stroke();
-        // 腿
-        g.beginPath();
-        g.moveTo(cx - w * 0.5, cy + h);
-        g.lineTo(cx - w * 0.55, cy + h * 1.35);
-        g.moveTo(cx + w * 0.5, cy + h);
-        g.lineTo(cx + w * 0.55, cy + h * 1.35);
-        g.stroke();
-        face(g, cx, cy - h * 0.2, w * 0.9);
+        face(g, cx, cy, rIn * 1.05);
       },
     },
   ];
@@ -434,7 +365,10 @@
     const box = analyze(c);
     if (!box) return null;
     box.color = def.color;
-    return { id: def.id, name: def.name, tag: def.tag, box };
+    const hm = def.hpMul || 1, am = def.atkMul || 1;
+    box.stats.maxHp = Math.round(box.stats.maxHp * hm);
+    box.stats.atk = Math.round(box.stats.atk * am * 10) / 10;
+    return { id: def.id, name: def.name, tag: def.tag, tier: def.tier || 1, box };
   }
 
   // ---------- 战斗 ----------
@@ -443,18 +377,28 @@
     raf: 0,
     t: 0,
     shake: 0,
+    freeze: 0,
+    flash: 0,
+    white: 0,
     particles: [],
     floats: [],
+    rings: [],
+    slashes: [],
     p: null,
     e: null,
     over: false,
+    opening: false,
+    rage: 0,
+    dealt: 0,
+    taken: 0,
+    hits: 0,
   };
 
   function entity(box, isPlayer, name) {
     const t = box.traits;
     const s = box.stats;
-    const targetH = 74 + 46 * t.sizeK; // 画得大就长得大
-    const scale = Math.min(targetH / box.h, 200 / box.w);
+    const targetH = 92 + 62 * t.sizeK;
+    const scale = Math.min(targetH / box.h, 250 / box.w);
     return {
       sprite: box.sprite,
       scale,
@@ -462,31 +406,50 @@
       h: box.h * scale,
       pixels: box.pixels,
       hp: s.maxHp,
+      ghost: s.maxHp,
       maxHp: s.maxHp,
       atk: s.atk,
       spd: s.spd,
       interval: s.interval,
+      windup: 0.26,
+      mass: clamp(s.maxHp / 250, 0.18, 1.15),
       words: box.words,
-      x: isPlayer ? W * 0.26 : W * 0.74,
+      x: isPlayer ? W * 0.1 : W * 0.9,
       dir: isPlayer ? 1 : -1,
-      timer: 0.5,
+      cd: isPlayer ? 0.5 : 0.62,
+      mode: 'idle',
+      modeT: 0,
       flash: 0,
+      squash: 0,
       lunge: 0,
+      kick: 0,
       isPlayer,
       name,
     };
   }
 
   function drawSprite(ctx, ent) {
+    const lean = ent.mode === 'windup' ? 10 : 0;
+    const sq = ent.squash;
     ctx.save();
-    ctx.translate(ent.x + ent.dir * ent.lunge, GROUND);
+    ctx.translate(ent.x + ent.dir * (ent.lunge - lean), GROUND);
     ctx.scale(ent.dir, 1);
-    if (ent.flash > 0) {
-      ctx.globalAlpha = 0.9;
-      ctx.filter = 'brightness(1.7)';
-    }
+    ctx.scale(1 + 0.18 * sq, 1 - 0.22 * sq);
+    if (ent.flash > 0) ctx.filter = 'brightness(1.9) saturate(1.25)';
     ctx.drawImage(ent.sprite, -ent.w / 2, -ent.h, ent.w, ent.h);
     ctx.restore();
+
+    // 蓄力：头顶的感叹号，告诉玩家下一击要来了
+    if (ent.mode === 'windup') {
+      const k = 1 - Math.max(0, ent.modeT) / (ent.windup || 0.26);
+      ctx.save();
+      ctx.globalAlpha = 0.35 + 0.65 * Math.abs(Math.sin(k * Math.PI * 3));
+      ctx.fillStyle = '#ff3d2e';
+      ctx.font = '900 30px -apple-system, Arial, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('!', ent.x, GROUND - ent.h - 18);
+      ctx.restore();
+    }
   }
 
   function burst(x, y, pixels, count = 9, power = 1) {
@@ -494,13 +457,34 @@
       const p = pixels.length ? pixels[Math.floor(Math.random() * pixels.length)] : null;
       state.particles.push({
         x, y,
-        vx: (Math.random() - 0.5) * 200 * power,
-        vy: (-Math.random() * 160 - 40) * power,
-        size: 2 + Math.random() * 3,
+        vx: (Math.random() - 0.5) * 240 * power,
+        vy: (-Math.random() * 220 - 40) * power,
+        size: 2 + Math.random() * 4,
         color: p ? p.color : '#ff5c8a',
-        life: 0.45 + Math.random() * 0.4,
+        life: 0.4 + Math.random() * 0.4,
       });
     }
+  }
+
+  function ring(x, y, r0, r1, color, life) {
+    state.rings.push({ x, y, r0, r1, color, life, max: life });
+  }
+
+  function slash(x, y, n) {
+    for (let i = 0; i < n; i++) {
+      state.slashes.push({
+        x, y,
+        a: Math.random() * Math.PI * 2,
+        len: 18 + Math.random() * 26,
+        w: 2 + Math.random() * 3,
+        life: 0.13 + Math.random() * 0.08,
+        max: 0.2,
+      });
+    }
+  }
+
+  function float(x, y, txt, color, size) {
+    state.floats.push({ x, y, txt: String(txt), color, size, life: 0.85, max: 0.85 });
   }
 
   function popEntity(ent) {
@@ -512,15 +496,16 @@
       state.particles.push({
         x: left + p.x * ent.scale,
         y: top + p.y * ent.scale,
-        vx: (Math.random() - 0.5) * 340,
-        vy: -Math.random() * 340 - 60,
-        size: 3 + Math.random() * 5,
+        vx: (Math.random() - 0.5) * 360,
+        vy: -Math.random() * 380 - 60,
+        size: 3 + Math.random() * 6,
         color: p.color,
-        life: 0.9 + Math.random() * 0.7,
+        life: 0.9 + Math.random() * 0.8,
       });
     }
-    state.shake = 14;
-    beep(120, 0.22, 'sawtooth', 0.06);
+    state.shake = 20;
+    state.freeze = 0.12;
+    beep(110, 0.26, 'sawtooth', 0.07);
   }
 
   function startBattle(mineBox, foeBox, foeName) {
@@ -528,9 +513,19 @@
     state.e = entity(foeBox, false, foeName);
     state.t = 0;
     state.shake = 0;
+    state.freeze = 0;
+    state.flash = 0;
+    state.white = 0;
     state.particles = [];
     state.floats = [];
+    state.rings = [];
+    state.slashes = [];
     state.over = false;
+    state.opening = true;
+    state.rage = 0;
+    state.dealt = 0;
+    state.taken = 0;
+    state.hits = 0;
     state.running = true;
 
     $('pname').textContent = 'You';
@@ -540,6 +535,7 @@
     $('pstat').textContent = `${state.p.maxHp} hp · ${state.p.atk} atk · ${Math.round(state.p.spd)} spd`;
     $('estat').textContent = `${state.e.maxHp} hp · ${state.e.atk} atk · ${Math.round(state.e.spd)} spd`;
     updateHud();
+    updateRage();
 
     $('screen-draw').classList.add('hidden');
     $('screen-battle').classList.remove('hidden');
@@ -558,72 +554,125 @@
   }
 
   function updateHud() {
-    $('php').style.width = Math.max(0, (state.p.hp / state.p.maxHp) * 100) + '%';
-    $('ehp').style.width = Math.max(0, (state.e.hp / state.e.maxHp) * 100) + '%';
+    const p = state.p, e = state.e;
+    if (!p || !e) return;
+    $('php').style.width = Math.max(0, (p.hp / p.maxHp) * 100) + '%';
+    $('ehp').style.width = Math.max(0, (e.hp / e.maxHp) * 100) + '%';
+    $('pghost').style.width = Math.max(0, (p.ghost / p.maxHp) * 100) + '%';
+    $('eghost').style.width = Math.max(0, (e.ghost / e.maxHp) * 100) + '%';
   }
 
-  function attack(attacker, target) {
-    const dmg = Math.round(attacker.atk * (0.85 + Math.random() * 0.35));
-    target.hp -= dmg;
-    target.flash = 0.14;
-    attacker.lunge = 10;
-    state.shake = 5;
-    beep(180 + Math.random() * 60, 0.05, 'square', 0.05);
+  function updateRage() {
+    const btn = $('smash');
+    const bar = $('ragefill');
+    if (bar) bar.style.width = state.rage + '%';
+    if (btn) {
+      btn.disabled = state.rage < 100;
+      btn.classList.toggle('ready', state.rage >= 100);
+    }
+  }
 
-    const hx = (attacker.x + target.x) / 2;
-    const hy = GROUND - target.h * 0.55;
-    state.floats.push({ x: hx, y: hy, val: dmg, life: 0.8 });
-    burst(hx, hy, target.pixels, 9, 1.1);
-    updateHud();
-
-    if (target.hp <= 0 && !state.over) {
+  function checkDead() {
+    if (state.over) return;
+    const p = state.p, e = state.e;
+    if (e.hp <= 0 || p.hp <= 0) {
       state.over = true;
-      target.hp = 0;
+      state.endT = state.t;
+      const dead = e.hp <= 0 ? e : p;
+      dead.hp = 0;
       updateHud();
-      popEntity(target);
-      window.setTimeout(() => finish(target === state.e), 700);
+      popEntity(dead);
+      window.setTimeout(() => finish(dead === e), 900);
     }
   }
 
-  function update(dt) {
-    if (!state.p || !state.e) return;
-    state.t += dt;
-    state.shake = Math.max(0, state.shake - dt * 32);
+  // 开场对冲：两头撞在一起，双方都吃一下
+  function clash() {
+    const p = state.p, e = state.e;
+    p.hp -= Math.round(e.atk * 0.72);
+    e.hp -= Math.round(p.atk * 0.72);
+    state.taken += Math.round(e.atk * 0.72);
+    state.dealt += Math.round(p.atk * 0.72);
+    p.squash = 1; e.squash = 1;
+    p.kick = -260; e.kick = 260;
+    p.mode = 'idle'; e.mode = 'idle';
+    p.cd = 0.5; e.cd = 0.6;
+    state.opening = false;
+    state.shake = 24;
+    state.freeze = 0.1;
+    state.flash = 0.8;
+    const hx = (p.x + e.x) / 2;
+    const hy = GROUND - Math.max(p.h, e.h) * 0.5;
+    ring(hx, hy, 10, 170, '#ffbf47', 0.5);
+    ring(hx, hy, 6, 96, '#ffffff', 0.3);
+    slash(hx, hy, 12);
+    burst(hx, hy, e.pixels, 18, 1.5);
+    float(hx, hy - 40, 'CLASH', '#ff7a33', 30);
+    updateHud();
+    beep(85, 0.24, 'sawtooth', 0.09);
+    checkDead();
+  }
 
-    [state.p, state.e].forEach((ent) => {
-      ent.flash = Math.max(0, ent.flash - dt);
-      ent.lunge = Math.max(0, ent.lunge - dt * 90);
-    });
+  function hit(att, tgt) {
+    const crit = Math.random() < 0.18;
+    let dmg = att.atk * (0.88 + Math.random() * 0.3);
+    if (crit) dmg *= 2.05;
+    dmg = Math.round(dmg);
 
-    if (!state.over) {
-      const p = state.p;
-      const e = state.e;
-      const gap = Math.abs(e.x - p.x);
-      const range = (p.w + e.w) * 0.44 + 26;
+    tgt.hp -= dmg;
+    tgt.squash = 1;
+    tgt.flash = 0.16;
+    tgt.kick = att.dir * (130 + 260 * (1 - tgt.mass));
+    att.lunge = 24 * att.dir;
 
-      if (gap > range) {
-        // 快的一方先贴上去
-        const drift = 62;
-        p.x += p.dir * (p.spd * 0.55 + drift) * dt * 0.55;
-        e.x += e.dir * (e.spd * 0.55 + drift) * dt * 0.55;
-        if (p.x > e.x - range) {
-          const mid = (p.x + e.x) / 2;
-          p.x = mid - range / 2;
-          e.x = mid + range / 2;
-        }
-      } else {
-        p.timer -= dt;
-        e.timer -= dt;
-        if (p.timer <= 0) { p.timer = p.interval; attack(p, e); }
-        if (e.timer <= 0 && !state.over) { e.timer = e.interval; attack(e, p); }
-        if (Math.abs(e.x - p.x) < range * 0.72) {
-          const mid = (p.x + e.x) / 2;
-          p.x = mid - range * 0.38;
-          e.x = mid + range * 0.38;
-        }
-      }
-    }
+    state.shake = Math.min(26, 9 + dmg * 0.4);
+    state.freeze = crit ? 0.09 : 0.055;
+    state.flash = Math.max(state.flash, crit ? 0.55 : 0.28);
+    if (att === state.p) { state.dealt += dmg; state.hits++; } else { state.taken += dmg; }
 
+    const hx = (att.x + tgt.x) / 2;
+    const hy = GROUND - tgt.h * 0.55;
+    ring(hx, hy, 8, crit ? 110 : 70, crit ? '#ff4b2e' : '#ffd166', 0.34);
+    slash(hx, hy, crit ? 9 : 5);
+    burst(hx, hy, tgt.pixels, crit ? 18 : 10, crit ? 1.6 : 1.05);
+    float(hx, hy - 28, crit ? 'CRIT ' + dmg : dmg, crit ? '#ff2f1c' : '#2b2724', crit ? 36 : 26);
+
+    state.rage = Math.min(100, state.rage + (att === state.p ? 15 + dmg * 0.5 : 6));
+    updateRage();
+    updateHud();
+    beep(crit ? 250 : 175, 0.05, 'square', 0.05);
+    checkDead();
+  }
+
+  // 怒气满：来一记大的
+  function smash() {
+    if (!state.running || state.over || state.rage < 100) return;
+    const p = state.p, e = state.e;
+    state.rage = 0;
+    updateRage();
+    p.lunge = 46;
+    p.x += 80;
+    const dmg = Math.round(p.atk * 2.4);
+    e.hp -= dmg;
+    state.dealt += dmg;
+    e.squash = 1.5;
+    e.flash = 0.32;
+    e.kick = 460;
+    state.shake = 30;
+    state.freeze = 0.13;
+    state.white = 0.85;
+    const hx = e.x, hy = GROUND - e.h * 0.5;
+    ring(hx, hy, 12, 240, '#ff3d2e', 0.5);
+    ring(hx, hy, 8, 160, '#ffe066', 0.4);
+    slash(hx, hy, 14);
+    burst(hx, hy, e.pixels, 26, 1.9);
+    float(hx, hy - 40, 'SMASH ' + dmg, '#ff2d1a', 42);
+    updateHud();
+    beep(70, 0.3, 'sawtooth', 0.1);
+    checkDead();
+  }
+
+  function updateFx(dt) {
     state.particles.forEach((p) => {
       p.life -= dt;
       p.vy += 900 * dt;
@@ -633,8 +682,77 @@
     });
     state.particles = state.particles.filter((p) => p.life > 0);
 
-    state.floats.forEach((f) => { f.life -= dt; f.y -= dt * 46; });
+    state.floats.forEach((f) => { f.life -= dt; f.y -= dt * 52; });
     state.floats = state.floats.filter((f) => f.life > 0);
+
+    state.rings.forEach((r) => { r.life -= dt; });
+    state.rings = state.rings.filter((r) => r.life > 0);
+
+    state.slashes.forEach((k) => { k.life -= dt; });
+    state.slashes = state.slashes.filter((k) => k.life > 0);
+  }
+
+  function update(dt) {
+    if (!state.p || !state.e) return;
+    const p = state.p, e = state.e;
+    state.t += dt;
+    state.shake = Math.max(0, state.shake - dt * 55);
+    state.flash = Math.max(0, state.flash - dt * 4.5);
+    state.white = Math.max(0, state.white - dt * 4);
+
+    updateFx(dt * (state.freeze > 0 ? 0.3 : 1));
+
+    if (state.freeze > 0) {
+      state.freeze -= dt;
+      return;
+    }
+
+    [p, e].forEach((ent) => {
+      ent.flash = Math.max(0, ent.flash - dt);
+      ent.squash = Math.max(0, ent.squash - dt * 4.2);
+      ent.lunge *= Math.pow(0.0009, dt);
+      ent.kick *= Math.pow(0.0006, dt);
+      ent.x = clamp(ent.x + ent.kick * dt, ent.w * 0.35, W - ent.w * 0.35);
+      ent.modeT -= dt;
+      if (ent.ghost > ent.hp) ent.ghost = Math.max(ent.hp, ent.ghost - dt * ent.maxHp * 0.9);
+      else ent.ghost = ent.hp;
+    });
+    updateHud();
+
+    if (state.over) return;
+
+    const range = (p.w + e.w) * 0.44 + 30;
+
+    if (state.opening) {
+      p.x = Math.min(p.x + 640 * dt, W * 0.5 - range * 0.42);
+      e.x = Math.max(e.x - 640 * dt, W * 0.5 + range * 0.42);
+      if (e.x - p.x <= range * 0.9) clash();
+      return;
+    }
+
+    const gap = e.x - p.x;
+    if (gap > range) {
+      p.x += Math.min(190, 70 + p.spd) * dt * 0.6;
+      e.x -= Math.min(190, 70 + e.spd) * dt * 0.6;
+    } else if (gap < range * 0.72) {
+      const mid = (p.x + e.x) / 2;
+      p.x = mid - range * 0.36;
+      e.x = mid + range * 0.36;
+    }
+
+    [p, e].forEach((ent) => {
+      const tgt = ent === p ? e : p;
+      if (ent.mode === 'idle') {
+        ent.cd -= dt;
+        if (ent.cd <= 0) { ent.mode = 'windup'; ent.modeT = 0.18; }
+      } else if (ent.mode === 'windup') {
+        if (ent.modeT <= 0) { ent.mode = 'strike'; ent.modeT = 0.09; ent.lunge = 26 * ent.dir; hit(ent, tgt); }
+      } else if (ent.mode === 'strike') {
+        if (ent.modeT <= 0) { ent.mode = 'recover'; ent.modeT = 0.07; }
+      } else if (ent.mode === 'recover') {
+        if (ent.modeT <= 0) { ent.mode = 'idle'; ent.cd = ent.interval; }
+      }
+    });
   }
 
   function render() {
@@ -658,14 +776,43 @@
 
     if (state.p && state.e) {
       [state.p, state.e].forEach((ent) => {
-        actx.fillStyle = 'rgba(43,39,36,0.08)';
+        actx.fillStyle = 'rgba(43,39,36,0.09)';
         actx.beginPath();
-        actx.ellipse(ent.x, GROUND + 8, ent.w * 0.42, 7, 0, 0, Math.PI * 2);
+        actx.ellipse(ent.x, GROUND + 8, ent.w * 0.42 * (1 + 0.2 * ent.squash), 7, 0, 0, Math.PI * 2);
         actx.fill();
       });
-      drawSprite(actx, state.p);
-      drawSprite(actx, state.e);
+      // 后面那个先画，避免遮挡
+      const first = state.p.x < state.e.x ? state.p : state.e;
+      const second = first === state.p ? state.e : state.p;
+      drawSprite(actx, first);
+      drawSprite(actx, second);
     }
+
+    // 冲击环
+    state.rings.forEach((r) => {
+      const k = 1 - r.life / r.max;
+      actx.globalAlpha = Math.max(0, 1 - k) * 0.9;
+      actx.strokeStyle = r.color;
+      actx.lineWidth = 7 * (1 - k) + 1.5;
+      actx.beginPath();
+      actx.arc(r.x, r.y, r.r0 + (r.r1 - r.r0) * k, 0, Math.PI * 2);
+      actx.stroke();
+    });
+    actx.globalAlpha = 1;
+
+    // 打击放射线
+    state.slashes.forEach((k) => {
+      const a = Math.max(0, k.life / k.max);
+      actx.globalAlpha = a;
+      actx.strokeStyle = '#2b2724';
+      actx.lineWidth = k.w;
+      actx.lineCap = 'round';
+      actx.beginPath();
+      actx.moveTo(k.x + Math.cos(k.a) * 8, k.y + Math.sin(k.a) * 8);
+      actx.lineTo(k.x + Math.cos(k.a) * k.len, k.y + Math.sin(k.a) * k.len);
+      actx.stroke();
+    });
+    actx.globalAlpha = 1;
 
     state.particles.forEach((part) => {
       actx.globalAlpha = Math.min(1, part.life * 2);
@@ -677,25 +824,47 @@
     actx.globalAlpha = 1;
 
     state.floats.forEach((f) => {
-      actx.globalAlpha = Math.min(1, f.life * 1.6);
-      actx.fillStyle = '#2b2724';
-      actx.font = '800 22px -apple-system, Arial, sans-serif';
+      const a = Math.min(1, f.life * 2.2);
+      actx.globalAlpha = a;
+      actx.font = `900 ${f.size}px -apple-system, Arial, sans-serif`;
       actx.textAlign = 'center';
-      actx.fillText(String(f.val), f.x, f.y);
+      actx.lineWidth = Math.max(4, f.size * 0.2);
+      actx.strokeStyle = '#fff8ec';
+      actx.strokeText(f.txt, f.x, f.y);
+      actx.fillStyle = f.color;
+      actx.fillText(f.txt, f.x, f.y);
     });
     actx.globalAlpha = 1;
 
     actx.restore();
+
+    // 命中白闪
+    if (state.flash > 0) {
+      actx.save();
+      actx.globalAlpha = Math.min(0.55, state.flash);
+      actx.fillStyle = '#fff3d6';
+      actx.fillRect(0, 0, W, H);
+      actx.restore();
+    }
+    if (state.white > 0) {
+      actx.save();
+      actx.globalAlpha = Math.min(0.9, state.white);
+      actx.fillStyle = '#ffffff';
+      actx.fillRect(0, 0, W, H);
+      actx.restore();
+    }
   }
 
   function finish(playerWon) {
     state.running = false;
     cancelAnimationFrame(state.raf);
-    $('result-title').textContent = playerWon ? 'You win' : 'You lose';
     const foeName = state.e.name;
+    const left = Math.max(0, Math.round((state.p.hp / state.p.maxHp) * 100));
+    const grade = !playerWon ? 'F' : left > 70 ? 'S' : left > 45 ? 'A' : left > 20 ? 'B' : 'C';
+    $('result-title').textContent = playerWon ? `You win — ${grade} rank` : 'You lose';
     $('result-sub').textContent = playerWon
-      ? `${foeName} got flattened. Try a meaner shape.`
-      : `${foeName} out-shaped you. Fat shapes soak damage, spiky shapes hit harder, slim shapes are quicker.`;
+      ? `${foeName} flattened in ${Math.round(state.endT || state.t)}s · you dealt ${state.dealt}, took ${state.taken} · ${left}% hp left`
+      : `${foeName} beat you by ${state.taken - state.dealt} hp. Draw fatter for hp, spikier for damage, bigger for both.`;
     $('result').classList.remove('hidden');
     beep(playerWon ? 660 : 180, 0.18, playerWon ? 'triangle' : 'sine', 0.05);
   }
@@ -746,6 +915,11 @@
       const sc = Math.min(78 / b.w, 78 / b.h);
       g.drawImage(b.sprite, 48 - (b.w * sc) / 2, 48 - (b.h * sc) / 2, b.w * sc, b.h * sc);
       card.appendChild(c);
+
+      const st = document.createElement('span');
+      st.className = 'stars';
+      st.textContent = '\u2605'.repeat(foe.tier || 1);
+      card.appendChild(st);
 
       const nm = document.createElement('b');
       nm.textContent = foe.name;
@@ -855,6 +1029,15 @@
     }, 60);
   });
 
+  $('smash').addEventListener('click', () => { smash(); });
+
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'Space' && state.running && !state.over) {
+      e.preventDefault();
+      smash();
+    }
+  });
+
   $('rematch').addEventListener('click', () => {
     $('result').classList.add('hidden');
     const mine = measurePad();
@@ -887,6 +1070,7 @@
   });
   // 测试/调试用
   window.__dbFOES = FOES;
+  window.__dbState = state;
   window.__dbAnalyze = analyze;
   window.__dbPick = (i) => { pickedFoe = i; renderFoes(); };
 

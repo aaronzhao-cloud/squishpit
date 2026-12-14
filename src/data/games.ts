@@ -43,17 +43,18 @@ export const games: Game[] = [
     title: 'Draw Battle',
     seoTitle: 'Draw Battle — the shape you draw decides the fight',
     description:
-      'Draw a creature and it becomes a fighter: fat shapes soak damage, spiky shapes hit harder, big shapes get both but move slowly. Pick one of five opponents and see whose shape wins.',
+      'Draw a creature and it becomes a fighter: fat shapes soak damage, spiky shapes hit harder, big shapes get both but move slowly. Pick one of three opponents — easy, tough, or nasty — and see whose shape wins.',
     intro:
-      'What you draw is what you get. A chubby blob tanks, a jagged star hits hard but dies fast, a tall noodle is quick and squishy. Draw, check the stats, pick a foe, watch it fight.',
+      'What you draw is what you get. A chubby blob tanks, a jagged star hits hard but dies fast, a tall noodle is quick and squishy. Draw, check the stats, pick a foe of the right strength, then hit SMASH when the rage bar fills.',
     embed: '/game/draw-battle/',
     tile: '/tiles/draw-battle.jpg',
     height: 580,
     tags: ['drawing', 'battle', 'toy'],
     controls: [
       { label: 'Draw', value: 'drag on the pad — the stat chips update live' },
-      { label: 'Pick', value: 'choose one of the five opponents' },
+      { label: 'Pick', value: 'choose ★ / ★★ / ★★★ — each hits harder' },
       { label: 'Fight', value: 'hit Fight, then watch it brawl' },
+      { label: 'Smash', value: 'rage fills as you land hits — spend it for a big blow' },
       { label: 'Again', value: 'tap anywhere to rematch' },
     ],
     live: true,

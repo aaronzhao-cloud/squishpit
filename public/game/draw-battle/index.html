@@ -51,19 +51,25 @@
       <div class="side">
         <div class="name" id="pname">You</div>
         <div class="tag" id="ptag"></div>
-        <div class="hpbar"><i id="php"></i></div>
+        <div class="hpbar"><i class="ghost" id="pghost"></i><i id="php"></i></div>
         <div class="statline" id="pstat"></div>
       </div>
       <div class="vs">VS</div>
       <div class="side right">
         <div class="name" id="ename">Blob</div>
         <div class="tag" id="etag"></div>
-        <div class="hpbar"><i id="ehp"></i></div>
+        <div class="hpbar"><i class="ghost" id="eghost"></i><i id="ehp"></i></div>
         <div class="statline" id="estat"></div>
       </div>
     </div>
 
     <canvas id="arena" width="720" height="360"></canvas>
+
+    <div class="ragebar" title="每次命中都攒怒气，满了点一下来一记大的">
+      <span class="rage-label">RAGE</span>
+      <span class="rage-track"><i id="ragefill"></i></span>
+      <button id="smash" class="smash" disabled>SMASH</button>
+    </div>
 
     <div id="result" class="result hidden">
       <h2 id="result-title">You win</h2>
@@ -76,6 +82,6 @@
   </section>
 
 </div>
-<script src="game.js?v=20261214d"></script>
+<script src="game.js?v=20261215a"></script>
 </body>
 </html>
