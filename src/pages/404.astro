@@ -1,0 +1,18 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { liveGames } from '../data/games';
+---
+<BaseLayout
+  title="Page not found — SquishPit"
+  description="That toy is not on the shelf. Pick one of the two that are."
+>
+  <meta slot="head" name="robots" content="noindex, follow" />
+  <h1>Nothing here</h1>
+  <p class="lead">Wrong link, or the toy got taken off the shelf. Two are still up.</p>
+  <ul class="card-list">
+    {liveGames.map((g) => (
+      <li><a class="title" href={`/games/${g.slug}/`}>{g.title}</a><p>{g.description.slice(0, 140)}</p></li>
+    ))}
+  </ul>
+  <p><a class="btn" href="/">Back to the shelf</a></p>
+</BaseLayout>

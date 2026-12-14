@@ -31,6 +31,15 @@ const articleLd = {
   isPartOf: { '@type': 'WebSite', name: site.name, url: base.href },
   about: { '@type': 'VideoGame', name: game?.title.replace(/^Play /, '') ?? entry.data.game },
 };
+const crumbLd = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'SquishPit', item: base.href },
+    { '@type': 'ListItem', position: 2, name: 'Guides', item: new URL('/guide/', base).href },
+    { '@type': 'ListItem', position: 3, name: entry.data.heading, item: new URL(Astro.url.pathname, base).href },
+  ],
+};
 ---
 
 <BaseLayout
@@ -39,6 +48,7 @@ const articleLd = {
   type="article"
 >
   <script slot="head" type="application/ld+json" set:html={JSON.stringify(articleLd)} />
+  <script slot="head" type="application/ld+json" set:html={JSON.stringify(crumbLd)} />
   <article>
     <p class="crumb">
       <a href="/guide/">Guides</a>

@@ -16,9 +16,38 @@ const guides = (await getCollection('guides', ({ data }) => !data.draft && data.
   (a, b) => a.data.order - b.data.order
 );
 const others = liveGames.filter((g) => g.slug !== game.slug);
+
+const base = Astro.site ?? new URL(site.domain);
+const here = new URL(Astro.url.pathname, base).href;
+const gameLd = {
+  '@context': 'https://schema.org',
+  '@type': 'VideoGame',
+  name: game.title,
+  url: here,
+  description: game.description,
+  image: new URL(game.tile, base).href,
+  inLanguage: site.locale,
+  applicationCategory: 'Game',
+  operatingSystem: 'Any (web browser)',
+  playMode: 'SinglePlayer',
+  genre: game.tags,
+  offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+};
+const crumbLd = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'SquishPit', item: base.href },
+    { '@type': 'ListItem', position: 2, name: 'Games', item: new URL('/games/', base).href },
+    { '@type': 'ListItem', position: 3, name: game.title, item: here },
+  ],
+};
 ---
 
-<BaseLayout title={game.seoTitle} description={game.description}>
+<BaseLayout title={game.seoTitle} description={game.description} type="article">
+  <script slot="head" type="application/ld+json" set:html={JSON.stringify(gameLd)} />
+  <script slot="head" type="application/ld+json" set:html={JSON.stringify(crumbLd)} />
+  <p class="crumb"><a href="/games/">Games</a> / {game.title}</p>
   <h1>{game.title}</h1>
   <p class="lead">{game.intro}</p>
 
@@ -77,3 +106,8 @@ const others = liveGames.filter((g) => g.slug !== game.slug);
     .credit :global(a) { color: var(--muted); }
   </style>
 </BaseLayout>
+
+<style>
+  .crumb { font-size: 13px; color: var(--muted); margin: 0 0 6px; }
+  .crumb a { text-decoration: none; }
+</style>
