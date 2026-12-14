@@ -20,7 +20,7 @@ export const games: Game[] = [
   {
     slug: 'paint-war',
     title: 'Paint War',
-    seoTitle: 'Paint War — Paint an Army, Watch It Fight Itself',
+    seoTitle: 'Paint War — Paint an Army, Hold the Pit',
     description:
       'Hold the mouse and scribble: every swipe paints soldiers — fire mage, archer, swordsman, axeman, mounted knight. All five kinds fight each other, eight of a kind that stay together for eight seconds fuse into a giant, and you can draw fences that block them and scatter mines that blow up anyone who steps on them — including your own side.',
     intro: 'Nothing on the field at the start — scribble to paint your own army. Every swipe keeps dropping soldiers. Each kind is its own side. Mages lob short-range fire that splashes over a wide area, archers snipe from far away, knights charge, swordsmen are quick and carry a shield that soaks up most of an arrow or fireball, and axemen hit hard and slow but have the most health of the foot troops. Eight of one kind that stay grouped for eight seconds fuse into a giant: a huge fire ring, a giant arrow, a sweeping greatsword, a giant axe, or a battering charge. Switch to the fence tool and drag to draw wooden walls (lines or closed rings) that units chew through, or the mine tool to scatter mines — friendly fire included.',
@@ -29,8 +29,8 @@ export const games: Game[] = [
     height: 470,
     tags: ['sandbox', 'brawl', 'toy'],
     controls: [
-      { label: 'Pick', value: 'choose one of five fighters in the tray at the bottom' },
       { label: 'Paint', value: 'hold the mouse down and scribble — soldiers keep coming (nothing on the field at the start)' },
+      { label: 'Challenge', value: '8 waves of enemies, ink to spend, and one upgrade card to pick after every wave — beat it for a rank and a score' },
       { label: 'Fuse', value: 'keep eight of one kind together for eight seconds and they merge into a giant' },
       { label: 'Fence', value: 'pick the fence tool and drag to draw a wall — line or circle, it has hit points and gets smashed' },
       { label: 'Mine', value: 'pick the mine tool and drag to scatter mines — anyone who steps on one gets blown up, friends included' },

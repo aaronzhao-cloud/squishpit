@@ -31,12 +31,39 @@
 
 <p id="hint" class="hint">hold to paint · Fence &amp; Mine · 8 alike fuse</p>
 
+<button id="challenge" class="challenge" type="button">&#9876; Challenge</button>
+
+<div id="runbar" class="runbar hidden">
+  <span id="runwave" class="rw">WAVE 1 / 8</span>
+  <span class="rbase"><i id="runfill"></i></span>
+  <span id="runink" class="rink">INK 28</span>
+  <span id="runscore" class="rscore">0 pts</span>
+</div>
+
+<div id="draft" class="draft hidden">
+  <div class="draft-box">
+    <p class="draft-title">WAVE CLEARED — pick one</p>
+    <div id="draftcards" class="draftcards"></div>
+  </div>
+</div>
+
+<div id="runres" class="runres hidden">
+  <div class="runres-box">
+    <h2 id="runres-title">You held the pit</h2>
+    <p id="runres-sub" class="sub"></p>
+    <div class="row">
+      <button id="runagain" class="primary" type="button">Again</button>
+      <button id="runquit" class="ghost" type="button">Free paint</button>
+    </div>
+  </div>
+</div>
+
 <div id="counts" class="counts" aria-live="polite"></div>
 
 <div class="dock">
   <div id="tray" class="tray"></div>
 </div>
 
-<script src="game.js?v=20261214b"></script>
+<script src="game.js?v=20261215a"></script>
 </body>
 </html>

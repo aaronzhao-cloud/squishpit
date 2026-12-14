@@ -437,22 +437,50 @@
     counts: KINDS.map(() => 0),
   };
 
+  const COST = [5, 5, 6, 8, 10];
+
+  // ---------- 生存模式状态 ----------
+  const run = {
+    on: false, wave: 0, total: 8,
+    base: 100, baseMax: 100,
+    ink: 26, score: 0, combo: 0, comboT: 0, kills: 0,
+    phase: 'idle',
+    queue: [], waveT: 0, trickle: 0,
+    buff: { dmg: 1, hp: 1, ink: 1, fuse: 1 },
+    cards: [], best: 0, hudT: 0,
+  };
+  try { run.best = Number(localStorage.getItem('pp_best') || 0) || 0; } catch (e) { /* ignore */ }
+
+  function enemyOf(a, b) {
+    if (!b || b.dead) return false;
+    if (!run.on) return b.k !== a.k;
+    return (b.side || 0) !== (a.side || 0);
+  }
+
   const clampX = (x) => Math.min(Math.max(x, 16), W - 16);
   const clampY = (y) => Math.min(Math.max(y, FIELD.top), FIELD.bottom);
 
-  function spawn(kindIdx, x, y) {
+  function spawn(kindIdx, x, y, opts) {
     if (state.units.length >= CAP) return false;
     const k = KINDS[kindIdx];
+    const o = opts || {};
+    const hpm = o.mul || 1;
+    const atkm = o.atkMul || 1;
     state.units.push({
       k: kindIdx,
+      side: o.side || 0,
+      foe: o.side === 1,
+      atk: k.atk * atkm,
+      dmgMul: atkm,
+      spdM: o.spdMul || 1,
       x: clampX(x + (Math.random() - 0.5) * 10),
       y: clampY(y + (Math.random() - 0.5) * 10),
       vx: 0,
       vy: 0,
       kx: 0,
       ky: 0,
-      hp: k.hp,
-      maxHp: k.hp,
+      hp: Math.round(k.hp * hpm),
+      maxHp: Math.round(k.hp * hpm),
       cd: Math.random() * k.cd,
       dir: 1,
       flash: 0,
@@ -669,6 +697,16 @@
   let mineLast = null;
 
   function paint(x, y) {
+    if (run.on && run.phase !== 'wave') return;
+    if (run.on && state.picked === TOOL_MINE && run.ink < 6) { needInk(); return; }
+    if (run.on && state.picked === KINDS.length && run.ink < 1) { needInk(); return; }
+    if (run.on && state.picked < KINDS.length && run.ink < COST[state.picked]) { needInk(); return; }
+    if (run.on) {
+      if (state.picked === TOOL_MINE) run.ink -= 6;
+      else if (state.picked === KINDS.length) run.ink -= 1;
+      else run.ink -= COST[state.picked];
+      hudTick(true);
+    }
     if (state.picked === TOOL_MINE) {
       if (!mineLast || Math.hypot(x - mineLast.x, y - mineLast.y) > 26) {
         addMine(x, y);
@@ -692,7 +730,7 @@
       }
       return;
     }
-    if (spawn(state.picked, x, y)) {
+    if (spawn(state.picked, x, y, run.on ? { mul: run.buff.hp, atkMul: run.buff.dmg, spdMul: run.spdBuff || 1 } : null)) {
       const now = performance.now();
       if (now - lastBeep > 120) {
         lastBeep = now;
@@ -746,7 +784,7 @@
     const us = state.units;
     for (let i = 0; i < us.length; i++) {
       const o = us[i];
-      if (o.dead || o.k === u.k) continue;
+      if (!enemyOf(u, o)) continue;
       const d = (o.x - u.x) * (o.x - u.x) + (o.y - u.y) * (o.y - u.y);
       if (d < bestD) { bestD = d; best = o; }
     }
@@ -775,6 +813,7 @@
     if (target.hp <= 0) {
       target.dead = true;
       popUnit(target);
+      if (target.side === 1) onFoeKill(target);
       if (Math.random() < 0.3) beep(96 + Math.random() * 26, 0.11, 'sine', 0.014);
       if (state.units.length < 120) state.shake = Math.max(state.shake, 1.4);
     }
@@ -911,7 +950,7 @@
       const us = state.units;
       for (let i = 0; i < us.length; i++) {
         const u = us[i];
-        if (!u.dead && u.k === k && !u.big) list.push(u);
+        if (!u.dead && u.k === k && !u.big && !u.side) list.push(u);
       }
       if (list.length < FUSE_NEED) {
         f.t = Math.max(0, f.t - step * 2.5);
@@ -937,7 +976,7 @@
         f.cx = cx;
         f.cy = cy;
         f.ready = near.length;
-        if (f.t >= FUSE_TIME) {
+        if (f.t >= FUSE_TIME / (run.buff.fuse || 1)) {
           f.t = 0;
           doFuse(k, near.slice(0, FUSE_NEED), cx, cy);
         }
@@ -979,8 +1018,9 @@
         vx: ax * 880 * SCALE,
         vy: ay * 880 * SCALE,
         ang: Math.atan2(ay, ax),
-        dmg: spec.dmg,
+        dmg: Math.round(spec.dmg * (u.dmgMul || 1)),
         k: 1,
+        side: u.side || 0,
         type: 'bigarrow',
         splash: 0,
         life: 2.4,
@@ -996,9 +1036,9 @@
       state.shake = Math.max(state.shake, 3);
       for (let i = 0; i < units.length; i++) {
         const o = units[i];
-        if (o.dead || o.k === u.k) continue;
+        if (!enemyOf(u, o)) continue;
         if (Math.hypot(o.x - u.x, o.y - u.y) < spec.r * SCALE) {
-          hit(o, spec.dmg, { x: u.x, y: u.y, chargePush: 50 });
+          hit(o, Math.round(spec.dmg * (u.dmgMul || 1)), { x: u.x, y: u.y, chargePush: 50 });
         }
       }
       for (let q = 0; q < 10; q++) puff(u.x - u.dir * q * 6, u.y, 1, 'rgba(200,180,160,0.8)');
@@ -1009,9 +1049,10 @@
     const R = spec.r * SCALE;
     for (let i = 0; i < units.length; i++) {
       const o = units[i];
-      if (o.dead || o.k === u.k) continue;
+      if (!enemyOf(u, o)) continue;
       const d = Math.hypot(o.x - u.x, o.y - u.y);
-      if (d < R) hit(o, d < R * 0.55 ? spec.dmg : Math.round(spec.dmg * 0.65), null);
+      const sd = Math.round(spec.dmg * (u.dmgMul || 1));
+      if (d < R) hit(o, d < R * 0.55 ? sd : Math.round(sd * 0.65), null);
     }
     if (u.k === 0) {
       fireBurst(u.x, u.y - 20 * SCALE, R * 0.9);
@@ -1037,6 +1078,7 @@
   function update(dt) {
     state.t += dt;
     state.shake = Math.max(0, state.shake - dt * 26);
+    updateRun(dt);
 
     const units = state.units;
 
@@ -1057,6 +1099,18 @@
 
       const target = nearestEnemy(u);
       if (!target) {
+        // 生存模式：没对手可打时，敌人继续朝左边压上（不让你白等）
+        if (u.foe && run.on) {
+          u.vx = -k.spd * SCALE * 0.85 * (u.spdM || 1);
+          u.vy = 0;
+          u.dir = -1;
+          u.x += u.vx * dt;
+          u.y += Math.sin(state.t * 1.6 + u.seed) * 8 * dt;
+          fencePush(u, k);
+          u.x = clampX(u.x);
+          u.y = clampY(u.y);
+          continue;
+        }
         u.vx *= 0.9;
         u.vy *= 0.9;
         u.x += Math.sin(state.t * 0.9 + u.seed) * k.spd * 0.15 * dt;
@@ -1091,7 +1145,7 @@
       }
 
       const boost = k.charge ? 1 + u.charge * 1.0 : 1;
-      const spd = k.spd * SCALE * boost;
+      const spd = k.spd * SCALE * boost * (u.spdM || 1);
       u.vx = mvx * spd;
       u.vy = mvy * spd;
 
@@ -1120,8 +1174,9 @@
               vx: Math.cos(ang) * sp,
               vy: Math.sin(ang) * sp,
               ang,
-              dmg: k.atk,
+              dmg: u.atk,
               k: u.k,
+              side: u.side || 0,
               type: k.shot,
               splash: (k.splash || 0) * SCALE,
               life: 2.4,
@@ -1136,7 +1191,7 @@
               continue;
             }
             const charging = k.charge && u.charge > 0.45;
-            const dmg = charging ? Math.round(k.atk * (1 + 1.2 * u.charge)) : k.atk;
+            const dmg = charging ? Math.round(u.atk * (1 + 1.2 * u.charge)) : u.atk;
             hit(target, dmg, charging ? { x: u.x, y: u.y, chargePush: 14 + 22 * u.charge } : null);
             if (charging) {
               state.shake = Math.max(state.shake, 4 * u.charge);
@@ -1225,7 +1280,7 @@
       let done = false;
       for (let j = 0; j < units.length; j++) {
         const u = units[j];
-        if (u.dead || u.k === s.k) continue;
+        if (u.dead || (run.on ? (u.side || 0) === (s.side || 0) : u.k === s.k)) continue;
         const bf = u.big ? 2.05 : 1;
         const cy = u.y - 26 * SCALE * bf;
         const rr = (KINDS[u.k].r * 1.15 + 5) * SCALE * bf;
@@ -1242,7 +1297,7 @@
             // 火魔法：距离短，但一炸一大片，边上一圈也被燎到
             for (let m = 0; m < units.length; m++) {
               const o = units[m];
-              if (o.dead || o.k === s.k) continue;
+              if (o.dead || (run.on ? (o.side || 0) === (s.side || 0) : o.k === s.k)) continue;
               const oy = o.y - 26 * SCALE;
               const dd = Math.hypot(o.x - s.x, oy - s.y);
               if (dd < s.splash) {
@@ -1297,7 +1352,7 @@
     state.units = units.filter((u) => !u.dead);
 
     const c = KINDS.map(() => 0);
-    for (let i = 0; i < state.units.length; i++) c[state.units[i].k]++;
+    for (let i = 0; i < state.units.length; i++) { const u = state.units[i]; if (!u.foe) c[u.k]++; }
     state.counts = c;
   }
 
@@ -1445,6 +1500,17 @@
       const m = state.mines[i];
       const armed = m.arm <= 0;
       const bl = armed ? 0.65 + 0.35 * Math.sin(m.t * 5) : 0.35 + 0.65 * Math.abs(Math.sin(m.t * 24));
+      // 敌方：脚下一圈警告红
+      if (u.foe) {
+        ctx.globalAlpha = 0.32 + 0.12 * Math.sin(state.t * 6 + u.seed);
+        ctx.strokeStyle = '#e5382f';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(u.x, u.y + 1, k.r * 1.55 * depth * SCALE * bf, k.r * 0.5 * depth * SCALE * bf, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
+
       // 影子
       ctx.fillStyle = 'rgba(43,39,36,0.10)';
       ctx.beginPath();
@@ -1524,6 +1590,17 @@
         ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.ellipse(u.x, u.y + 1, pr * 0.8, pr * 0.3, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
+
+      // 敌方：脚下一圈警告红
+      if (u.foe) {
+        ctx.globalAlpha = 0.32 + 0.12 * Math.sin(state.t * 6 + u.seed);
+        ctx.strokeStyle = '#e5382f';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(u.x, u.y + 1, k.r * 1.55 * depth * SCALE * bf, k.r * 0.5 * depth * SCALE * bf, 0, 0, Math.PI * 2);
         ctx.stroke();
         ctx.globalAlpha = 1;
       }
@@ -1841,6 +1918,295 @@
     }
   }
 
+
+  // ---------- 生存模式：一波一波守住画布 ----------
+  const CARD_POOL = [
+    { id: 'dmg', icon: '⚔', title: 'Sharper Steel', desc: '+20% damage for everything you paint', apply() { run.buff.dmg *= 1.2; } },
+    { id: 'hp', icon: '🛡', title: 'Thicker Hide', desc: '+25% hp for everything you paint', apply() { run.buff.hp *= 1.25; } },
+    { id: 'ink', icon: '🖌', title: 'Bottomless Well', desc: '+50% ink regeneration', apply() { run.buff.ink *= 1.5; } },
+    { id: 'fuse', icon: '✨', title: 'Fast Fusion', desc: 'champions form 35% faster (8 alike)', apply() { run.buff.fuse *= 1.35; } },
+    { id: 'wall', icon: '🧱', title: 'Repair Crew', desc: 'heal 30 base hp and +10 max', apply() { run.baseMax += 10; run.base = Math.min(run.baseMax, run.base + 30); } },
+    { id: 'cash', icon: '💰', title: 'War Chest', desc: '+40 ink right now', apply() { run.ink = Math.min(160, run.ink + 40); } },
+    { id: 'spd', icon: '🥾', title: 'Light Boots', desc: '+12% movement speed', apply() { run.spdBuff = (run.spdBuff || 1) * 1.12; } },
+    { id: 'crit', icon: '💥', title: 'Bloodlust', desc: '+15% damage, but -8% hp', apply() { run.buff.dmg *= 1.15; run.buff.hp *= 0.92; } },
+  ];
+
+  let runBanner = null;
+  let inkWarn = 0;
+
+  function needInk() {
+    inkWarn = 0.7;
+    beep(150, 0.06, 'square', 0.01);
+  }
+
+  function banner(title, sub) {
+    runBanner = { title, sub: sub || '', life: 1.7, max: 1.7 };
+  }
+
+  function runEls() {
+    return {
+      bar: $('runbar'),
+      wave: $('runwave'),
+      fill: $('runfill'),
+      ink: $('runink'),
+      score: $('runscore'),
+      draft: $('draft'),
+      cards: $('draftcards'),
+      res: $('runres'),
+      resTitle: $('runres-title'),
+      resSub: $('runres-sub'),
+    };
+  }
+
+  function hudTick(force) {
+    if (!force && run.hudT > 0.12) return;
+    run.hudT = 0;
+    const e = runEls();
+    if (!e.bar) return;
+    e.bar.classList.toggle('hidden', !run.on);
+    if (!run.on) return;
+    e.wave.textContent = 'WAVE ' + Math.max(1, run.wave) + ' / ' + run.total;
+    e.fill.style.width = Math.max(0, (run.base / run.baseMax) * 100) + '%';
+    e.ink.textContent = 'INK ' + Math.floor(run.ink);
+    e.score.textContent = run.score + ' pts';
+  }
+
+  function onFoeKill(u) {
+    if (!run.on) return;
+    run.combo = run.comboT > 0 ? run.combo + 1 : 1;
+    run.comboT = 2.1;
+    const mult = 1 + Math.min(9, run.combo - 1) * 0.2;
+    run.score += Math.round(12 * mult);
+    run.ink = Math.min(180, run.ink + 1.2 + run.wave * 0.22);
+    run.kills++;
+    if (run.combo >= 3 && run.combo % 3 === 0) beep(700 + run.combo * 20, 0.05, 'sine', 0.012);
+    hudTick(true);
+  }
+
+  function startRun() {
+    run.on = true;
+    run.wave = 0;
+    run.base = 100; run.baseMax = 100;
+    run.ink = 34; run.score = 0; run.combo = 0; run.comboT = 0; run.kills = 0;
+    run.buff = { dmg: 1, hp: 1, ink: 1, fuse: 1 };
+    run.spdBuff = 1;
+    run.leak = 0;
+    run.queue = []; run.waveT = 0; run.phase = 'prep';
+    run.cards = [];
+    state.units = []; state.shots = []; state.fences = []; state.mines = [];
+    state.parts = []; state.scorch = [];
+    state.fuse = KINDS.map(() => ({ t: 0, cx: 0, cy: 0 }));
+    document.body.classList.add('running');
+    const hint = $('hint');
+    if (hint) hint.classList.add('gone');
+    const btn = $('challenge');
+    if (btn) { btn.textContent = 'Quit run'; btn.classList.add('on'); }
+    const e = runEls();
+    if (e.res) e.res.classList.add('hidden');
+    if (e.draft) e.draft.classList.add('hidden');
+    hudTick(true);
+    nextWave();
+  }
+
+  function exitRun() {
+    run.on = false;
+    run.phase = 'idle';
+    window.__ppPaused = false;
+    document.body.classList.remove('running');
+    const btn = $('challenge');
+    if (btn) { btn.textContent = '⚔ Challenge'; btn.classList.remove('on'); }
+    const e = runEls();
+    if (e.bar) e.bar.classList.add('hidden');
+    if (e.draft) e.draft.classList.add('hidden');
+    if (e.res) e.res.classList.add('hidden');
+    state.units = state.units.filter((u) => !u.foe);
+  }
+
+  function nextWave() {
+    run.wave++;
+    if (run.wave > run.total) { finishRun(true); return; }
+    const n = Math.min(24, 4 + run.wave * 2);
+    const mul = 1 + (run.wave - 1) * 0.15;
+    const atkMul = 1 + (run.wave - 1) * 0.09;
+    run.queue = [];
+    for (let i = 0; i < n; i++) {
+      let k = Math.floor(Math.random() * 5);
+      if (run.wave >= 4 && Math.random() < 0.4) k = Math.random() < 0.5 ? 3 : 4;
+      run.queue.push({ k, at: i * Math.max(0.18, 0.42 - run.wave * 0.02), mul, atkMul });
+    }
+    run.waveT = 0;
+    run.phase = 'wave';
+    banner('WAVE ' + run.wave, run.wave === run.total ? 'final wave — hold the pit' : n + ' incoming');
+    beep(520, 0.1, 'triangle', 0.02);
+    hudTick(true);
+  }
+
+  function updateRun(dt) {
+    if (!run.on) return;
+    if (run.hudT !== undefined) run.hudT += dt;
+    if (run.comboT > 0) {
+      run.comboT -= dt;
+      if (run.comboT <= 0) run.combo = 0;
+    }
+    if (runBanner) {
+      runBanner.life -= dt;
+      if (runBanner.life <= 0) runBanner = null;
+    }
+    if (inkWarn > 0) inkWarn -= dt;
+
+    if (run.phase === 'wave') {
+      run.ink = Math.min(180, run.ink + dt * ((1.3 + run.wave * 0.34) * (run.buff.ink || 1)));
+      run.waveT += dt;
+      while (run.queue.length && run.queue[0].at <= run.waveT) {
+        const q = run.queue.shift();
+        const x = W - 18 - Math.random() * Math.min(90, W * 0.12);
+        const y = FIELD.top + Math.random() * (FIELD.bottom - FIELD.top);
+        spawn(q.k, x, y, { side: 1, mul: q.mul, atkMul: q.atkMul });
+      }
+
+      // 敌人冲到最左边：砸基地
+      let leaked = 0;
+      for (let i = 0; i < state.units.length; i++) {
+        const u = state.units[i];
+        if (!u.foe || u.dead) continue;
+        if (u.x < 30) { u.dead = true; leaked++; }
+      }
+      if (leaked) {
+        run.leak = (run.leak || 0) + leaked;
+        run.base -= leaked * (7 + run.wave * 1.2);
+        state.shake = Math.max(state.shake, 3.2);
+        beep(110, 0.16, 'square', 0.02);
+        if (run.base <= 0) { run.base = 0; finishRun(false); return; }
+      }
+
+      const foes = state.units.some((u) => u.foe && !u.dead);
+      if (!run.queue.length && !foes) {
+        run.phase = 'cleared';
+        const bonus = run.leak ? 0 : 15 + run.wave * 4;
+        if (run.leak) banner('WAVE ' + run.wave + ' — BASE HIT', run.leak + ' leaked through');
+        else banner('WAVE ' + run.wave + ' CLEAR', '+' + Math.round(bonus) + ' ink');
+        run.ink = Math.min(180, run.ink + bonus);
+        if (!run.leak) run.base = Math.min(run.baseMax, run.base + 5);
+        run.leak = 0;
+        beep(680, 0.12, 'triangle', 0.018);
+        window.setTimeout(() => { if (run.on && run.phase === 'cleared') openDraft(); }, 900);
+      }
+      if (run.hudT > 0.12) { run.hudT = 0; hudTick(); }
+    }
+  }
+
+  function openDraft() {
+    run.phase = 'draft';
+    window.__ppPaused = true;
+    const e = runEls();
+    if (!e.draft) { window.__ppPaused = false; nextWave(); return; }
+    const pool = CARD_POOL.slice().sort(() => Math.random() - 0.5).slice(0, 3);
+    e.cards.innerHTML = '';
+    pool.forEach((c) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'card';
+      b.innerHTML = '<span class="ci">' + c.icon + '</span><b>' + c.title + '</b><span class="cd">' + c.desc + '</span>';
+      b.addEventListener('click', () => {
+        c.apply();
+        beep(560, 0.1, 'triangle', 0.018);
+        e.draft.classList.add('hidden');
+        window.__ppPaused = false;
+        hudTick(true);
+        nextWave();
+      });
+      e.cards.appendChild(b);
+    });
+    e.draft.classList.remove('hidden');
+  }
+
+  function finishRun(won) {
+    run.phase = won ? 'win' : 'over';
+    window.__ppPaused = true;
+    const e = runEls();
+    if (!e.res) return;
+    const left = Math.round((run.base / run.baseMax) * 100);
+    let rank = 'D';
+    if (won) rank = left > 80 ? 'S' : left > 55 ? 'A' : left > 30 ? 'B' : 'C';
+    if (run.score > run.best) {
+      run.best = run.score;
+      try { localStorage.setItem('pp_best', String(run.best)); } catch (err) { /* ignore */ }
+    }
+    e.resTitle.textContent = won ? 'You held the pit — ' + rank + ' rank' : 'The pit overran you';
+    e.resSub.textContent = 'wave ' + Math.min(run.wave, run.total) + '/' + run.total
+      + ' · ' + run.kills + ' kills · ' + run.score + ' pts · best ' + run.best;
+    e.res.classList.remove('hidden');
+    beep(won ? 720 : 130, 0.24, won ? 'triangle' : 'sine', 0.05);
+  }
+
+  function drawRunOverlay() {
+    if (!run.on) return;
+    // 连击
+    if (run.combo >= 2 && run.comboT > 0) {
+      const a = Math.min(1, run.comboT / 0.6);
+      ctx.save();
+      ctx.globalAlpha = a * 0.9;
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#ff5c8a';
+      ctx.font = '900 ' + Math.round(30 * SCALE) + 'px -apple-system, Arial, sans-serif';
+      ctx.fillText('x' + run.combo, W / 2, 92 * SCALE + 40);
+      ctx.restore();
+    }
+    // 波次横幅
+    if (runBanner) {
+      const k = 1 - runBanner.life / runBanner.max;
+      const a = Math.min(1, Math.min(k * 6, (1 - k) * 4));
+      ctx.save();
+      ctx.globalAlpha = a;
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#2b2724';
+      ctx.font = '900 ' + Math.round(34 * SCALE) + 'px -apple-system, Arial, sans-serif';
+      ctx.fillText(runBanner.title, W / 2, H * 0.34);
+      if (runBanner.sub) {
+        ctx.globalAlpha = a * 0.7;
+        ctx.fillStyle = '#7d6a58';
+        ctx.font = '600 ' + Math.round(14 * SCALE) + 'px -apple-system, Arial, sans-serif';
+        ctx.fillText(runBanner.sub, W / 2, H * 0.34 + 26 * SCALE);
+      }
+      ctx.restore();
+    }
+    if (inkWarn > 0) {
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, inkWarn * 1.6) * 0.8;
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#e5382f';
+      ctx.font = '800 ' + Math.round(15 * SCALE) + 'px -apple-system, Arial, sans-serif';
+      ctx.fillText('not enough ink', W / 2, FIELD.bottom - 18);
+      ctx.restore();
+    }
+  }
+
+  function buildRunUI() {
+    const btn = $('challenge');
+    if (btn) {
+      btn.addEventListener('click', () => {
+        if (run.on) {
+          exitRun();
+        } else {
+          startRun();
+        }
+      });
+    }
+    const again = $('runagain');
+    if (again) again.addEventListener('click', () => {
+      const e = runEls();
+      if (e.res) e.res.classList.add('hidden');
+      startRun();
+    });
+    const quit = $('runquit');
+    if (quit) quit.addEventListener('click', () => {
+      const e = runEls();
+      if (e.res) e.res.classList.add('hidden');
+      exitRun();
+    });
+    hudTick(true);
+  }
+
   // ---------- 尺寸 ----------
   function resize() {
     const dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -1881,6 +2247,7 @@
   }
 
   $('reset').addEventListener('click', () => {
+    if (run.on) { exitRun(); }
     state.units = [];
     state.shots = [];
     state.fences = [];
@@ -1907,6 +2274,7 @@
     if (!window.__ppPaused) {
       update(dt);
       render();
+      drawRunOverlay();
       countTick += dt;
       if (countTick > 0.2) {
         countTick = 0;
@@ -1922,11 +2290,14 @@
   window.__ppField = FIELD;
   window.__ppSpawn = spawn;
   window.__ppResize = resize;
+  window.__ppRun = run;
+  window.__ppStartRun = startRun;
 
   resize();
   window.addEventListener('resize', resize);
   window.addEventListener('orientationchange', () => setTimeout(resize, 250));
   buildUI();
+  buildRunUI();
   resize();
 
   state.counts = KINDS.map(() => 0);
