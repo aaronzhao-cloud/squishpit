@@ -1,6 +1,5 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import GameCard from '../../components/GameCard.astro';
 import AdSlot from '../../components/AdSlot.astro';
 import { liveGames } from '../../data/games';
 import { site } from '../../config/site';
@@ -13,9 +12,64 @@ import { site } from '../../config/site';
   <h1>All games</h1>
   <p class="lead">Everything here runs in the browser. No download, no account.</p>
 
-  <ul class="card-list">
-    {liveGames.map((game) => <GameCard game={game} />)}
+  <ul class="shelf">
+    {liveGames.map((g) => (
+      <li>
+        <a class="game-card" href={`/games/${g.slug}/`}>
+          <span class="shot">
+            <img src={g.tile} alt={`${g.title} — ${g.blurb}`} width="1280" height="720" loading="lazy" />
+          </span>
+          <span class="body">
+            <span class="head">
+              <h2>{g.title}</h2>
+              <span class="go" aria-hidden="true">Play</span>
+            </span>
+            <span class="blurb">{g.blurb}</span>
+          </span>
+        </a>
+      </li>
+    ))}
   </ul>
 
   <AdSlot label="Ad space — games list" />
 </BaseLayout>
+
+<style>
+  .shelf {
+    list-style: none;
+    padding: 0;
+    margin: 30px 0 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 22px;
+  }
+  .game-card {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    overflow: hidden;
+    text-decoration: none;
+    box-shadow: var(--shadow-1);
+    transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+  }
+  .game-card:hover { transform: translateY(-3px); border-color: #ddd5c7; box-shadow: var(--shadow-2); }
+  .shot { display: block; overflow: hidden; border-bottom: 1px solid var(--line); }
+  .shot img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    transition: transform 0.5s ease;
+  }
+  .game-card:hover .shot img { transform: scale(1.02); }
+  .body { display: block; padding: 17px 20px 19px; }
+  .head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+  .head h2 { margin: 0; font-size: 19px; font-weight: 700; letter-spacing: -0.02em; }
+  .go { font-size: 13px; color: var(--faint); }
+  .game-card:hover .go { color: var(--ink); }
+  .blurb { display: block; margin-top: 6px; color: var(--muted); font-size: 14.5px; line-height: 1.5; }
+</style>

@@ -47,35 +47,47 @@ const crumbLd = {
 <BaseLayout title={game.seoTitle} description={game.description} type="article">
   <script slot="head" type="application/ld+json" set:html={JSON.stringify(gameLd)} />
   <script slot="head" type="application/ld+json" set:html={JSON.stringify(crumbLd)} />
-  <p class="crumb"><a href="/games/">Games</a> / {game.title}</p>
-  <h1>{game.title}</h1>
-  <p class="lead">{game.intro}</p>
 
-  <p class="play-row">
-    <a class="btn" href={`/game/${game.slug}/`}>Play full screen →</a>
-  </p>
+  <p class="crumb"><a href="/games/">Games</a> <span>/</span> {game.title}</p>
 
-  <GameFrame src={game.embed} title={game.seoTitle} height={game.height} />
+  <header class="stage-head">
+    <h1>{game.title}</h1>
+    <p class="blurb">{game.blurb}</p>
+  </header>
+
+  <div class="stage">
+    <GameFrame src={game.embed} title={game.seoTitle} height={game.height} maxWidth={game.frameWidth} />
+  </div>
+
+  <div class="stage-foot">
+    <a class="btn ghost" href={`/game/${game.slug}/`}>Full screen</a>
+    <span class="tap">Tap the field and it starts. No start button.</span>
+  </div>
+
+  {game.controls.length > 0 && (
+    <section class="controls">
+      <h2>How it works</h2>
+      <dl>
+        {game.controls.map((c) => (
+          <div>
+            <dt>{c.label}</dt>
+            <dd>{c.value}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  )}
+
+  <section class="about">
+    <h2>What it is</h2>
+    <p>{game.intro}</p>
+  </section>
 
   <AdSlot label="Ad space — below game" />
 
-  {game.controls.length > 0 && (
-    <>
-      <h2>Controls</h2>
-      <table>
-        {game.controls.map((c) => (
-          <tr>
-            <th>{c.label}</th>
-            <td>{c.value}</td>
-          </tr>
-        ))}
-      </table>
-    </>
-  )}
-
   {guides.length > 0 && (
-    <>
-      <h2>Strategy for {game.title.replace(/^Play /, '')}</h2>
+    <section>
+      <h2>Getting better at {game.title}</h2>
       <ul class="card-list">
         {guides.map((e) => (
           <li>
@@ -84,30 +96,58 @@ const crumbLd = {
           </li>
         ))}
       </ul>
-    </>
+    </section>
   )}
 
-  {game.credit && <p class="credit" set:html={game.credit} />}
-
   {others.length > 0 && (
-    <>
-      <h2>Other games</h2>
+    <section>
+      <h2>Also on the shelf</h2>
       <ul class="card-list">
         {others.map((g) => <GameCard game={g} />)}
       </ul>
-    </>
+    </section>
   )}
 
-  <style>
-    table { width: 100%; border-collapse: collapse; font-size: 15px; }
-    th, td { border-bottom: 1px solid var(--line); padding: 9px 8px; text-align: left; }
-    th { width: 34%; color: var(--muted); font-weight: 600; }
-    .credit { font-size: 12px; color: #b7ada2; margin-top: 28px; }
-    .credit :global(a) { color: var(--muted); }
-  </style>
+  {game.credit && <p class="credit" set:html={game.credit} />}
 </BaseLayout>
 
 <style>
-  .crumb { font-size: 13px; color: var(--muted); margin: 0 0 6px; }
-  .crumb a { text-decoration: none; }
+  .stage-head { margin-bottom: 22px; }
+  .stage-head h1 { margin-bottom: 10px; }
+  .blurb { margin: 0; color: var(--muted); font-size: 16.5px; max-width: 56ch; }
+  .stage { display: flex; justify-content: center; }
+  .stage :global(.game-wrap) { width: 100%; }
+  .stage-foot {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-top: 16px;
+  }
+  .stage-foot .btn { padding: 9px 16px; font-size: 14px; }
+  .tap { font-size: 13px; color: var(--faint); }
+
+  .controls dl {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 0 40px;
+    margin: 0;
+    border-top: 1px solid var(--line);
+  }
+  .controls dl > div {
+    padding: 13px 0 14px;
+    border-bottom: 1px solid var(--line);
+  }
+  .controls dt {
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--faint);
+    margin-bottom: 4px;
+  }
+  .controls dd { margin: 0; font-size: 14.5px; line-height: 1.55; }
+
+  .about p { color: var(--muted); }
+  .credit { font-size: 12.5px; color: var(--faint); margin-top: 34px; }
+  .credit :global(a) { color: var(--muted); }
 </style>

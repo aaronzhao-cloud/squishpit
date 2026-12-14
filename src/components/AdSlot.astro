@@ -1,5 +1,5 @@
 ---
-// 广告位占位组件。site.adsEnabled=false 时只渲染一个低调的占位，不会影响布局
+// 广告位。site.adsEnabled=false 时什么都不渲染 —— 页面上不出现"这里留给广告"的空框
 import { site } from '../config/site';
 
 export interface Props {
@@ -9,11 +9,12 @@ export interface Props {
 }
 
 const { slot = 'auto', label = '', format = 'auto' } = Astro.props;
+const on = site.adsEnabled && !!site.adsenseClientId;
 ---
 
 {
-  site.adsEnabled && site.adsenseClientId ? (
-    <div class="ad-slot">
+  on && (
+    <div class="ad-slot" data-label={label}>
       <ins
         class="adsbygoogle"
         style="display:block"
@@ -26,27 +27,15 @@ const { slot = 'auto', label = '', format = 'auto' } = Astro.props;
         (adsbygoogle = window.adsbygoogle || []).push({});
       </script>
     </div>
-  ) : (
-    <div class="ad-slot placeholder" aria-hidden="true">
-      {label || 'Ad space'}
-    </div>
   )
 }
 
 <style>
   .ad-slot {
-    margin: 28px 0;
+    margin: 40px 0;
     min-height: 90px;
     display: flex;
     align-items: center;
     justify-content: center;
-  }
-  .placeholder {
-    border: 1px dashed var(--line);
-    border-radius: 10px;
-    color: #b7ada2;
-    font-size: 13px;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
   }
 </style>

@@ -4,10 +4,9 @@ import AdSlot from '../components/AdSlot.astro';
 import GuideCard from '../components/GuideCard.astro';
 import { site } from '../config/site';
 import { liveGames } from '../data/games';
-
-const shelf = liveGames.filter((g) => g.shelf !== false);
 import { getCollection } from 'astro:content';
 
+const shelf = liveGames.filter((g) => g.shelf !== false);
 const guides = (await getCollection('guides', ({ data }) => !data.draft)).sort(
   (a, b) => a.data.order - b.data.order
 );
@@ -17,135 +16,156 @@ const guides = (await getCollection('guides', ({ data }) => !data.draft)).sort(
   title="Free Browser Games, No Download — SquishPit"
   description="Two free browser games with no download and no account: Paint War, where you scribble an army and watch five kinds brawl, and Draw Battle, where the shape you draw becomes the fighter."
 >
-  <h1>Free browser games. Tap one and it plays.</h1>
-  <p class="lead">
-    No instructions, no account, no download. Pick a tile — it opens full screen, you poke it for
-    ninety seconds, then close the tab feeling a bit lighter.
-  </p>
+  <section class="hero">
+    <p class="eyebrow">Free · no download · no account</p>
+    <h1>Free browser games, no download.</h1>
+    <p class="lead">
+      Two small games. Open one in a tab, poke at it for ninety seconds, close the tab and forget it.
+    </p>
+  </section>
 
-  <ul class="tiles">
+  <ul class="shelf">
     {shelf.map((g) => (
       <li>
-        <a class="tile" href={`/game/${g.slug}/`}>
-          <img src={g.tile} alt={`${g.title}: ${g.description}`} width="1280" height="720" loading="lazy" />
-          <span class="name">{g.title}</span>
+        <a class="game-card" href={`/games/${g.slug}/`}>
+          <span class="shot">
+            <img src={g.tile} alt={`${g.title} — ${g.blurb}`} width="1280" height="720" loading="lazy" />
+          </span>
+          <span class="body">
+            <span class="head">
+              <h2>{g.title}</h2>
+              <span class="go" aria-hidden="true">Play</span>
+            </span>
+            <span class="blurb">{g.blurb}</span>
+          </span>
         </a>
       </li>
     ))}
-    <li class="soon">
-      <span>
-        next toy
-        <small>bubble wrap, a tray of sand, other pointless poking</small>
-      </span>
-    </li>
   </ul>
+  <p class="next">Next up: bubble wrap, a tray of sand, other pointless poking.</p>
 
   <AdSlot label="Ad space — below the shelf" />
 
-  <h2>What these are</h2>
-  <p>
-    Small things with no goal. Paint War is a field you drag a mouse across: every swipe paints another
-    soldier, and five kinds of them fight it out. Draw Battle takes whatever you scribble and turns it into a fighter. Both open full
-    screen, both stop the moment you close the tab.
-  </p>
-  <p>
-    Nothing here needs a tutorial. If a toy needs explaining, it does not go on the shelf. That is the
-    whole rule.
-  </p>
-
-  <h2>Shelf rules</h2>
-  <ul>
-    <li>One tap to play — no sign-up, no install, no cookie wall.</li>
-    <li>Runs on the page itself, so it works on a phone with a bad connection.</li>
-    <li>Nothing you draw or tap leaves your device.</li>
+  <ul class="facts">
+    <li>
+      <strong>No account</strong>
+      <span>Nothing to sign up for, no email asked.</span>
+    </li>
+    <li>
+      <strong>One tab</strong>
+      <span>Runs on the page itself, so bad wifi is fine.</span>
+    </li>
+    <li>
+      <strong>Nothing kept</strong>
+      <span>What you draw never leaves your device.</span>
+    </li>
   </ul>
 
   {guides.length > 0 && (
-    <>
-      <h2>Reading, if you must</h2>
+    <section>
+      <h2>If you want to actually get good</h2>
       <ul class="card-list">
         {guides.map((g) => (
-          <GuideCard href={`/guide/${g.id}/`} title={g.data.heading} description={g.data.intro} />
+          <GuideCard href={`/guide/${g.id}/`} title={g.data.heading} description={g.data.description} />
         ))}
       </ul>
-    </>
+    </section>
   )}
 
   <h2>About this shelf</h2>
   <p>
-    {site.name} is a collection of small toys built for browsers. Everything runs on your machine and
-    nothing is uploaded.
+    {site.name} is two games and a couple of pages. Everything runs on your machine, nothing is uploaded,
+    and nothing here needs a tutorial — if a game needs explaining, it does not go on the shelf.
   </p>
 </BaseLayout>
 
 <style>
-  .tiles {
+  .hero { padding: 6px 0; }
+  .hero .lead { margin-bottom: 0; }
+
+  .shelf {
     list-style: none;
     padding: 0;
-    margin: 26px 0 8px;
+    margin: 34px 0 0;
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-    gap: 18px;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 22px;
   }
-
-  .tile {
-    display: block;
-    position: relative;
-    border-radius: 16px;
+  .game-card {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 18px;
     overflow: hidden;
-    background: #fff;
-    border: 2px solid var(--ink);
-    box-shadow: 0 4px 0 rgba(43, 39, 36, 0.16);
     text-decoration: none;
-    transition: transform 0.12s ease, box-shadow 0.12s ease;
+    box-shadow: var(--shadow-1);
+    transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
   }
-  .tile:hover {
+  .game-card:hover {
     transform: translateY(-3px);
-    box-shadow: 0 7px 0 rgba(43, 39, 36, 0.16);
+    border-color: #ddd5c7;
+    box-shadow: var(--shadow-2);
   }
-  .tile:active { transform: translateY(0); }
-
-  .tile img {
+  .shot {
+    display: block;
+    overflow: hidden;
+    background: var(--bg);
+    border-bottom: 1px solid var(--line);
+  }
+  .shot img {
     display: block;
     width: 100%;
     height: auto;
     aspect-ratio: 16 / 9;
     object-fit: cover;
+    transition: transform 0.5s ease;
   }
-
-  .tile .name {
-    position: absolute;
-    left: 12px;
-    bottom: 12px;
-    padding: 5px 12px;
-    border-radius: 999px;
-    background: #fff;
-    border: 2px solid var(--ink);
-    font-size: 14px;
-    font-weight: 800;
-    letter-spacing: -0.01em;
-    color: var(--ink);
+  .game-card:hover .shot img { transform: scale(1.02); }
+  .body { display: block; padding: 17px 20px 19px; }
+  .head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+  .head h2 {
+    margin: 0;
+    font-size: 19px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
   }
-
-  .soon {
-    display: grid;
-    place-items: center;
-    min-height: 180px;
-    padding: 20px;
-    border: 2px dashed var(--line);
-    border-radius: 16px;
-    color: var(--muted);
-    text-align: center;
-    font-size: 14px;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-  }
-  .soon small {
+  .go { font-size: 13px; color: var(--faint); white-space: nowrap; }
+  .game-card:hover .go { color: var(--ink); }
+  .blurb {
     display: block;
-    margin-top: 8px;
-    font-size: 13px;
-    letter-spacing: 0;
-    text-transform: none;
-    opacity: 0.75;
+    margin-top: 6px;
+    color: var(--muted);
+    font-size: 14.5px;
+    line-height: 1.5;
+  }
+  .next { margin: 16px 0 0; font-size: 13px; color: var(--faint); max-width: none; }
+
+  .facts {
+    list-style: none;
+    padding: 26px 0 0;
+    margin: 44px 0 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 20px 28px;
+    border-top: 1px solid var(--line);
+  }
+  .facts strong {
+    display: block;
+    font-size: 14.5px;
+    font-weight: 650;
+    letter-spacing: -0.01em;
+  }
+  .facts span {
+    display: block;
+    margin-top: 3px;
+    font-size: 13.5px;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+
+  @media (max-width: 560px) {
+    .shelf { margin-top: 26px; gap: 16px; }
   }
 </style>
