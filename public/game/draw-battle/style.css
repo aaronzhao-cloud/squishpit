@@ -77,12 +77,15 @@ html, body {
 .screen { display: none; flex: 1; min-height: 0; }
 .hidden { display: none !important; }
 #screen-draw:not(.hidden) {
+  width: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 14px;
-  padding: 62px 16px 18px;
+  justify-content: flex-start;
+  gap: 12px;
+  padding: 58px 16px 22px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
 }
 #screen-battle:not(.hidden) {
   display: flex;
@@ -103,7 +106,7 @@ html, body {
 /* ---------- 画板 ---------- */
 .pad-wrap {
   position: relative;
-  width: min(60vh, 80vw, 520px);
+  width: min(44vh, 72vw, 430px);
   aspect-ratio: 1 / 1;
   background: #fff;
   border-radius: 22px;
@@ -289,4 +292,99 @@ button:active { transform: translateY(2px); }
 @media (max-height: 620px) {
   .pad-wrap { width: min(48vh, 62vw); }
   .gallery { display: none; }
+}
+
+/* ---------- 属性卡 ---------- */
+.stats {
+  width: min(560px, 100%);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: center;
+  min-height: 26px;
+  font-size: 12px;
+}
+.stats .dim { color: #c3b6a8; }
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 99px;
+  background: #fff;
+  box-shadow: 0 1px 0 var(--line);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.chip.hp { color: #2f9e77; }
+.chip.atk { color: #e0573f; }
+.chip.spd { color: #3f7fd0; }
+.chip.word { background: transparent; box-shadow: none; font-weight: 600; color: var(--muted); padding: 3px 2px; }
+.chip.word em { font-style: normal; }
+.chip.word em + em::before { content: ' · '; color: #cdbfae; }
+
+/* ---------- 对手选择 ---------- */
+.foes-label {
+  margin: 2px 0 0;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #bfb1a1;
+}
+.foes {
+  display: flex;
+  gap: 8px;
+  margin: 0 auto;
+  width: fit-content;
+  max-width: 100%;
+  justify-content: flex-start;
+  overflow-x: auto;
+  padding: 2px 2px 6px;
+  scrollbar-width: thin;
+}
+.foe {
+  flex: none;
+  width: 92px;
+  padding: 6px 4px 7px;
+  border: 2px solid transparent;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 2px 0 var(--line);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.foe canvas { width: 54px; height: 54px; display: block; }
+.foe b { font-size: 12px; color: var(--ink); letter-spacing: -0.01em; }
+.foe i { font-style: normal; font-size: 9.5px; color: #b4a696; text-align: center; }
+.foe.on { border-color: var(--ink); background: #fffdf7; }
+.foe.on b { color: var(--ink); }
+
+/* ---------- 战斗 HUD 补充 ---------- */
+.tag {
+  font-size: 11px;
+  color: #a99b8c;
+  margin-bottom: 4px;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.statline {
+  margin-top: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #b4a696;
+  font-variant-numeric: tabular-nums;
 }

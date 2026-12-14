@@ -41,17 +41,19 @@ export const games: Game[] = [
   {
     slug: 'draw-battle',
     title: 'Draw Battle',
-    seoTitle: 'Draw Battle — Doodle a Fighter and Watch It Fight',
+    seoTitle: 'Draw Battle — the shape you draw decides the fight',
     description:
-      'Draw a little creature, and it fights for you. No instructions, no account, no download. Made for two minutes of nonsense.',
-    intro: 'Draw something. It fights. That is the whole game.',
+      'Draw a creature and it becomes a fighter: fat shapes soak damage, spiky shapes hit harder, big shapes get both but move slowly. Pick one of five opponents and see whose shape wins.',
+    intro:
+      'What you draw is what you get. A chubby blob tanks, a jagged star hits hard but dies fast, a tall noodle is quick and squishy. Draw, check the stats, pick a foe, watch it fight.',
     embed: '/game/draw-battle/',
     tile: '/tiles/draw-battle.jpg',
     height: 580,
     tags: ['drawing', 'battle', 'toy'],
     controls: [
-      { label: 'Draw', value: 'drag on the pad with mouse or finger' },
-      { label: 'Fight', value: 'hit the Fight button, then watch' },
+      { label: 'Draw', value: 'drag on the pad — the stat chips update live' },
+      { label: 'Pick', value: 'choose one of the five opponents' },
+      { label: 'Fight', value: 'hit Fight, then watch it brawl' },
       { label: 'Again', value: 'tap anywhere to rematch' },
     ],
     live: true,

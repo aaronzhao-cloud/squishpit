@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
-<title>Draw Battle — scribble a fighter, watch it brawl</title>
-<meta name="description" content="Scribble anything on the pad and it becomes a fighter that battles for you. No instructions, no account, no download." />
+<title>Draw Battle — your shape decides the fight</title>
+<meta name="description" content="Draw a creature and it fights for you. Fat = more HP, spiky = more damage, big = both but slower. Pick one of five opponents and see whose shape wins." />
 <meta name="theme-color" content="#fff6ea" />
 <link rel="stylesheet" href="style.css" />
 </head>
@@ -23,12 +23,14 @@
 
   <!-- 画板 -->
   <section id="screen-draw" class="screen">
-    <p class="hint">draw a creature — it fights for you</p>
+    <p class="hint">draw any shape — how fat, spiky or big it is decides how it fights</p>
 
     <div class="pad-wrap">
       <canvas id="pad" width="320" height="320"></canvas>
       <p id="empty-tip" class="empty-tip">drag here to draw</p>
     </div>
+
+    <div id="mystats" class="stats"><span class="dim">nothing yet — draw something</span></div>
 
     <div class="row">
       <button id="undo" class="ghost">Undo</button>
@@ -36,6 +38,9 @@
       <button id="save" class="ghost">Keep</button>
       <button id="fight" class="primary">Fight &#8594;</button>
     </div>
+
+    <p class="foes-label">pick your opponent</p>
+    <div id="foes" class="foes" aria-label="opponents"></div>
 
     <div id="gallery" class="gallery" aria-label="saved creatures"></div>
   </section>
@@ -45,12 +50,16 @@
     <div class="hud">
       <div class="side">
         <div class="name" id="pname">You</div>
+        <div class="tag" id="ptag"></div>
         <div class="hpbar"><i id="php"></i></div>
+        <div class="statline" id="pstat"></div>
       </div>
       <div class="vs">VS</div>
       <div class="side right">
         <div class="name" id="ename">Blob</div>
+        <div class="tag" id="etag"></div>
         <div class="hpbar"><i id="ehp"></i></div>
+        <div class="statline" id="estat"></div>
       </div>
     </div>
 
@@ -67,6 +76,6 @@
   </section>
 
 </div>
-<script src="game.js"></script>
+<script src="game.js?v=20261214d"></script>
 </body>
 </html>
