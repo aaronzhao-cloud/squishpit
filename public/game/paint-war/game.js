@@ -7,7 +7,7 @@
   const ARENA = $('arena');
   const ctx = ARENA.getContext('2d');
   const DARK = '#2b2724';
-  const CAP = 320;
+  const CAP = 420;
 
   let W = 0, H = 0, GROUND = 0, SCALE = 1;
 
@@ -31,11 +31,11 @@
 
   // ---------- 五个兵种 ----------
   const KINDS = [
-    { id: 'mage', name: 'Mage', color: '#a97cf0', hp: 130, atk: 9, cd: 1.25, reach: 170, keep: 120, spd: 44, r: 11, shot: 'fire', splash: 66 },
-    { id: 'archer', name: 'Archer', color: '#4fd1a5', hp: 130, atk: 10, cd: 0.58, reach: 330, keep: 265, spd: 62, r: 11, shot: 'arrow' },
-    { id: 'sword', name: 'Swordsman', color: '#6aa8ff', hp: 205, atk: 12, cd: 0.50, reach: 26, spd: 84, r: 12 },
-    { id: 'axe', name: 'Axeman', color: '#ff5c8a', hp: 240, atk: 20, cd: 1.00, reach: 30, spd: 50, r: 13 },
-    { id: 'knight', name: 'Knight', color: '#ffc23c', hp: 280, atk: 12, cd: 0.78, reach: 34, spd: 88, r: 15, charge: true },
+    { id: 'mage', name: 'Mage', color: '#a97cf0', hp: 100, atk: 9, cd: 1.25, reach: 175, keep: 125, spd: 44, r: 11, shot: 'fire', splash: 66 },
+    { id: 'archer', name: 'Archer', color: '#4fd1a5', hp: 120, atk: 10, cd: 0.58, reach: 340, keep: 270, spd: 62, r: 11, shot: 'arrow' },
+    { id: 'sword', name: 'Swordsman', color: '#6aa8ff', hp: 200, atk: 12, cd: 0.50, reach: 26, spd: 88, r: 12 },
+    { id: 'axe', name: 'Axeman', color: '#ff5c8a', hp: 265, atk: 21, cd: 1.02, reach: 30, spd: 46, r: 13 },
+    { id: 'knight', name: 'Knight', color: '#ffc23c', hp: 300, atk: 13, cd: 0.78, reach: 34, spd: 92, r: 15, charge: true },
   ];
 
   // ---------- 画小人 ----------
@@ -278,6 +278,8 @@
     picked: 0,
     scorch: [],
     motes: [],
+    fuse: KINDS.map(() => ({ t: 0, cx: 0, cy: 0 })),
+    fuseTick: 0,
     counts: KINDS.map(() => 0),
   };
 
@@ -322,7 +324,7 @@
   function paint(x, y) {
     if (spawn(state.picked, x, y)) {
       const now = performance.now();
-      if (now - lastBeep > 90) {
+      if (now - lastBeep > 120) {
         lastBeep = now;
         beep(300 + Math.random() * 70, 0.05, 'sine', 0.013);
       }
@@ -351,9 +353,9 @@
     const dx = p.x - lastX;
     const dy = p.y - lastY;
     const d = Math.hypot(dx, dy);
-    const gap = Math.max(14, 22 * SCALE);
+    const gap = Math.max(11, 15 * SCALE);
     if (d < gap) return;
-    const steps = Math.min(6, Math.floor(d / gap));
+    const steps = Math.min(16, Math.floor(d / gap));
     for (let i = 1; i <= steps; i++) {
       paint(lastX + (dx * i) / steps, lastY + (dy * i) / steps);
     }
@@ -459,6 +461,190 @@
     }
   }
 
+  // ---------- 合体：8 个同兵种凑在一起 8 秒，合成一个大的 ----------
+  const FUSE_NEED = 8;
+  const FUSE_TIME = 8;
+
+  function championOf(k) {
+    return {
+      hp: Math.round(k.hp * FUSE_NEED * 0.6),
+      atk: Math.round(k.atk * 2.2),
+      spd: k.spd * 0.95,
+      r: k.r * 1.9,
+    };
+  }
+
+  function doFuse(kindIdx, members, cx, cy) {
+    const k = KINDS[kindIdx];
+    for (let i = 0; i < members.length; i++) {
+      const u = members[i];
+      u.dead = true;
+      for (let q = 0; q < 3; q++) puff(u.x, u.y, 1, 'rgba(255,240,205,0.95)');
+    }
+    const cs = championOf(k);
+    state.units.push({
+      k: kindIdx,
+      x: cx,
+      y: cy,
+      vx: 0,
+      vy: 0,
+      kx: 0,
+      ky: 0,
+      hp: cs.hp,
+      maxHp: cs.hp,
+      cd: 0.35,
+      dir: 1,
+      flash: 0,
+      lunge: 0,
+      charge: 0,
+      seed: Math.random() * 9,
+      dead: false,
+      big: true,
+      sp: 2.6,
+    });
+    // 合成时的光环
+    for (let i = 0; i < 24; i++) {
+      const a = (i / 24) * Math.PI * 2;
+      state.parts.push({
+        x: cx + Math.cos(a) * 10,
+        y: cy - 20 + Math.sin(a) * 6,
+        vx: Math.cos(a) * 210,
+        vy: Math.sin(a) * 120 - 60,
+        size: 2.6 + Math.random() * 2.4,
+        color: i % 3 === 0 ? '#fff6d8' : k.color,
+        life: 0.45 + Math.random() * 0.3,
+      });
+    }
+    state.shake = Math.max(state.shake, 3);
+    beep(160, 0.16, 'sine', 0.02);
+    beep(320, 0.12, 'sine', 0.012);
+  }
+
+  function tryFuse(dt) {
+    state.fuseTick += dt;
+    if (state.fuseTick < 0.2) return;
+    const step = state.fuseTick;
+    state.fuseTick = 0;
+    const R = 150 * SCALE;
+
+    for (let k = 0; k < KINDS.length; k++) {
+      const f = state.fuse[k];
+      const list = [];
+      const us = state.units;
+      for (let i = 0; i < us.length; i++) {
+        const u = us[i];
+        if (!u.dead && u.k === k && !u.big) list.push(u);
+      }
+      if (list.length < FUSE_NEED) {
+        f.t = Math.max(0, f.t - step * 2.5);
+        continue;
+      }
+
+      // 用这一派的重心当集合点：队伍边走边合，不用站住不动
+      let sx = 0;
+      let sy = 0;
+      for (let i = 0; i < list.length; i++) { sx += list[i].x; sy += list[i].y; }
+      const cx = sx / list.length;
+      const cy = sy / list.length;
+
+      const near = [];
+      for (let i = 0; i < list.length; i++) {
+        const dx = list[i].x - cx;
+        const dy = list[i].y - cy;
+        if (dx * dx + dy * dy < R * R) near.push(list[i]);
+      }
+
+      if (near.length >= FUSE_NEED) {
+        f.t += step;
+        f.cx = cx;
+        f.cy = cy;
+        f.ready = near.length;
+        if (f.t >= FUSE_TIME) {
+          f.t = 0;
+          doFuse(k, near.slice(0, FUSE_NEED), cx, cy);
+        }
+      } else {
+        f.t = Math.max(0, f.t - step * 1.6);
+        f.ready = near.length;
+      }
+    }
+  }
+
+  // 合体后的大块头，每几秒放一次大范围绝招
+  const SPECIAL_CD = 3.4;
+  function championSpecial(u) {
+    const units = state.units;
+    const k = KINDS[u.k];
+    const spec = [
+      { r: 175, dmg: 22 }, // 法师：大火环
+      { r: 0, dmg: 26 },   // 弓箭手：巨箭穿透
+      { r: 108, dmg: 24 }, // 剑士：大剑横扫
+      { r: 128, dmg: 30 }, // 斧头：大斧横扫
+      { r: 130, dmg: 20 }, // 骑士：冲撞
+    ][u.k];
+
+    if (u.k === 1) {
+      state.shots.push({
+        x: u.x,
+        y: u.y - 32 * SCALE,
+        vx: u.dir * 880 * SCALE,
+        vy: 0,
+        ang: u.dir > 0 ? 0 : Math.PI,
+        dmg: spec.dmg,
+        k: 1,
+        type: 'bigarrow',
+        splash: 0,
+        life: 2.4,
+        big: true,
+        hitSet: [],
+      });
+      beep(460, 0.1, 'sine', 0.012);
+      return;
+    }
+
+    if (u.k === 4) {
+      u.kx += u.dir * 780 * SCALE;
+      state.shake = Math.max(state.shake, 3);
+      for (let i = 0; i < units.length; i++) {
+        const o = units[i];
+        if (o.dead || o.k === u.k) continue;
+        if (Math.hypot(o.x - u.x, o.y - u.y) < spec.r * SCALE) {
+          hit(o, spec.dmg, { x: u.x, y: u.y, chargePush: 50 });
+        }
+      }
+      for (let q = 0; q < 10; q++) puff(u.x - u.dir * q * 6, u.y, 1, 'rgba(200,180,160,0.8)');
+      beep(110, 0.14, 'sine', 0.018);
+      return;
+    }
+
+    const R = spec.r * SCALE;
+    for (let i = 0; i < units.length; i++) {
+      const o = units[i];
+      if (o.dead || o.k === u.k) continue;
+      const d = Math.hypot(o.x - u.x, o.y - u.y);
+      if (d < R) hit(o, d < R * 0.55 ? spec.dmg : Math.round(spec.dmg * 0.65), null);
+    }
+    if (u.k === 0) {
+      fireBurst(u.x, u.y - 20 * SCALE, R * 0.9);
+      state.scorch.push({ x: u.x, y: u.y + 4, r: R * 0.55, life: 0.8, max: 0.8 });
+    } else {
+      for (let i = 0; i < 18; i++) {
+        const a = (i / 18) * Math.PI * 2;
+        state.parts.push({
+          x: u.x + Math.cos(a) * 12,
+          y: u.y - 22 * SCALE + Math.sin(a) * 8,
+          vx: Math.cos(a) * R * 3.2,
+          vy: Math.sin(a) * R * 1.4,
+          size: 2.2 + Math.random() * 2.6,
+          color: i % 3 === 0 ? '#fff3d0' : k.color,
+          life: 0.3 + Math.random() * 0.25,
+        });
+      }
+    }
+    state.shake = Math.max(state.shake, 2);
+    beep(u.k === 0 ? 300 : 200, 0.12, 'sine', 0.014);
+  }
+
   function update(dt) {
     state.t += dt;
     state.shake = Math.max(0, state.shake - dt * 26);
@@ -494,7 +680,7 @@
       const d = Math.hypot(dx, dy) || 1;
       u.dir = dx > 0 ? 1 : -1;
 
-      const reach = k.reach * SCALE;
+      const reach = k.reach * SCALE * (u.big ? 1.7 : 1);
       const keep = (k.keep || 0) * SCALE;
 
       let mvx = 0;
@@ -567,13 +753,22 @@
         }
       }
 
+      if (u.big) {
+        u.sp -= dt;
+        if (u.sp <= 0) {
+          u.sp = SPECIAL_CD;
+          championSpecial(u);
+        }
+      }
+
       u.x = clampX(u.x);
       u.y = clampY(u.y);
     }
 
     // 二维挤开，别叠成一坨
     const minGap = 0.85;
-    for (let pass = 0; pass < 2; pass++) {
+    const passes = units.length > 240 ? 1 : 2;
+    for (let pass = 0; pass < passes; pass++) {
       for (let i = 0; i < units.length; i++) {
         const a = units[i];
         if (a.dead) continue;
@@ -611,9 +806,18 @@
       for (let j = 0; j < units.length; j++) {
         const u = units[j];
         if (u.dead || u.k === s.k) continue;
-        const cy = u.y - 26 * SCALE;
-        const rr = (KINDS[u.k].r * 1.15 + 5) * SCALE;
+        const bf = u.big ? 2.05 : 1;
+        const cy = u.y - 26 * SCALE * bf;
+        const rr = (KINDS[u.k].r * 1.15 + 5) * SCALE * bf;
         if ((u.x - s.x) * (u.x - s.x) + (cy - s.y) * (cy - s.y) < rr * rr) {
+          if (s.big) {
+            if (s.hitSet.indexOf(u) < 0) {
+              s.hitSet.push(u);
+              hit(u, s.dmg, null);
+              for (let q = 0; q < 3; q++) puff(u.x, u.y - 18 * SCALE, 1, '#ffe0b0');
+            }
+            continue;
+          }
           if (s.splash > 0) {
             // 火魔法：距离短，但一炸一大片，边上一圈也被燎到
             for (let m = 0; m < units.length; m++) {
@@ -650,6 +854,8 @@
       p.life -= dt;
       if (p.life <= 0 || p.y > H + 10) state.parts.splice(i, 1);
     }
+
+    tryFuse(dt);
 
     for (let i = state.scorch.length - 1; i >= 0; i--) {
       state.scorch[i].life -= dt;
@@ -712,6 +918,26 @@
     }
     ctx.globalAlpha = 1;
 
+    // 正在合体的队伍：脚下一圈进度环
+    for (let k = 0; k < state.fuse.length; k++) {
+      const f = state.fuse[k];
+      if (f.t <= 0.15) continue;
+      const q = Math.min(1, f.t / FUSE_TIME);
+      const rr = (52 + 8 * Math.sin(state.t * 4)) * SCALE;
+      ctx.globalAlpha = 0.25;
+      ctx.strokeStyle = KINDS[k].color;
+      ctx.lineWidth = 5 * SCALE;
+      ctx.beginPath();
+      ctx.ellipse(f.cx, f.cy + 2, rr, rr * 0.34, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.globalAlpha = 0.85;
+      ctx.lineWidth = 5 * SCALE;
+      ctx.beginPath();
+      ctx.ellipse(f.cx, f.cy + 2, rr, rr * 0.34, 0, -Math.PI / 2, -Math.PI / 2 + q * Math.PI * 2);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+
     if (state.shake > 0) {
       ctx.translate((Math.random() - 0.5) * state.shake, (Math.random() - 0.5) * state.shake);
     }
@@ -728,16 +954,34 @@
       const u = sorted[i];
       const k = KINDS[u.k];
       const depth = depthOf(u.y);
-      const s2 = size * depth;
-      const t2 = top * depth;
+      const bf = u.big ? 2.05 : 1;
+      const s2 = size * depth * bf;
+      const t2 = top * depth * bf;
       const bob = Math.sin(state.t * 7 + u.seed) * 1.2;
       const x = u.x + u.dir * u.lunge * depth;
       const y = u.y + bob;
 
+      // 合体的大块头：脚下一圈光
+      if (u.big) {
+        const pr = k.r * 2.1 * depth * SCALE;
+        ctx.globalAlpha = 0.16 + 0.06 * Math.sin(state.t * 3);
+        ctx.fillStyle = k.color;
+        ctx.beginPath();
+        ctx.ellipse(u.x, u.y + 1, pr, pr * 0.38, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 0.42;
+        ctx.strokeStyle = k.color;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(u.x, u.y + 1, pr * 0.8, pr * 0.3, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
+
       // 影子
       ctx.fillStyle = 'rgba(43,39,36,0.10)';
       ctx.beginPath();
-      ctx.ellipse(u.x, u.y + 1, k.r * 1.15 * depth * SCALE, 3.4 * depth * SCALE, 0, 0, Math.PI * 2);
+      ctx.ellipse(u.x, u.y + 1, k.r * 1.15 * depth * SCALE * bf, 3.4 * depth * SCALE * bf, 0, 0, Math.PI * 2);
       ctx.fill();
 
       // 冲锋风线
@@ -764,7 +1008,38 @@
     for (let i = 0; i < state.shots.length; i++) {
       const s = state.shots[i];
       const k = KINDS[s.k];
-      if (s.type === 'arrow') {
+      if (s.type === 'bigarrow') {
+        ctx.save();
+        ctx.translate(s.x, s.y);
+        ctx.rotate(s.ang);
+        const L = 46 * SCALE;
+        ctx.strokeStyle = '#7a5a3a';
+        ctx.lineWidth = 5 * SCALE;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-L, 0);
+        ctx.lineTo(0, 0);
+        ctx.stroke();
+        ctx.fillStyle = '#e8f4ff';
+        ctx.strokeStyle = DARK;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(-12 * SCALE, -7 * SCALE);
+        ctx.lineTo(-12 * SCALE, 7 * SCALE);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = KINDS[1].color;
+        ctx.beginPath();
+        ctx.moveTo(-L, 0);
+        ctx.lineTo(-L + 12 * SCALE, -8 * SCALE);
+        ctx.lineTo(-L + 16 * SCALE, 0);
+        ctx.lineTo(-L + 12 * SCALE, 8 * SCALE);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      } else if (s.type === 'arrow') {
         ctx.save();
         ctx.translate(s.x, s.y);
         ctx.rotate(s.ang);
@@ -971,15 +1246,7 @@
   buildUI();
   resize();
 
-  // 开局两军对垒，随机撒在整个场上（上下左右都散开）
-  for (let k = 0; k < KINDS.length; k++) {
-    for (let i = 0; i < 5; i++) {
-      const yy = FIELD.top + 30 + Math.random() * (FIELD.bottom - FIELD.top - 40);
-      spawn(k, W * 0.1 + Math.random() * W * 0.28, yy);
-      spawn(k, W * 0.62 + Math.random() * W * 0.28, FIELD.top + 30 + Math.random() * (FIELD.bottom - FIELD.top - 40));
-    }
-  }
-  update(0.016);
+  state.counts = KINDS.map(() => 0);
   syncCounts();
   requestAnimationFrame(frame);
 })();
