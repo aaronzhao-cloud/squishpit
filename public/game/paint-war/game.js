@@ -465,7 +465,7 @@
   }
 
   // ---------- 栅栏 ----------
-  const FENCE_HP = 36;
+  const FENCE_HP = 24;
 
   function addFence(x1, y1, x2, y2) {
     const len = Math.hypot(x2 - x1, y2 - y1);
@@ -528,7 +528,7 @@
 
   function chopFence(fi, u, k) {
     const f = state.fences[fi];
-    f.hp -= k.atk * (u.big ? 2.2 : 1.5);
+    f.hp -= k.atk * (u.big ? 2.4 : 1.8);
     f.hit = 0.12;
     const cp = fenceClosest(f, u.x, u.y);
     for (let q = 0; q < 3; q++) {
@@ -546,8 +546,8 @@
     if (f.hp <= 0) breakFence(fi);
   }
 
-  // 被墙挡住：推出去；有敌人要打、又被堵着，就顺手把墙砍了
-  function fencePush(u, k, canChop) {
+  // 贴着墙就挡，同时顺手砍；不用管敌人站在墙哪边
+  function fencePush(u, k) {
     const fs = state.fences;
     if (!fs.length) return;
     for (let fi = fs.length - 1; fi >= 0; fi--) {
@@ -559,13 +559,15 @@
       const oy = u.y - cp.y;
       const dd = Math.hypot(ox, oy);
       const rr = k.r * SCALE * (u.big ? 1.8 : 1) + 9;
-      if (dd > rr) continue;
-      const nx = dd > 0.01 ? ox / dd : 0;
-      const ny = dd > 0.01 ? oy / dd : 1;
-      u.x = cp.x + nx * rr;
-      u.y = cp.y + ny * rr;
-      if (canChop && u.cd <= 0) {
-        u.cd = k.cd * 1.3;
+      if (dd > rr + 14 * SCALE) continue;
+      if (dd <= rr) {
+        const nx = dd > 0.01 ? ox / dd : 0;
+        const ny = dd > 0.01 ? oy / dd : 1;
+        u.x = cp.x + nx * rr;
+        u.y = cp.y + ny * rr;
+      }
+      if (u.cd <= 0) {
+        u.cd = k.cd * 1.2;
         u.lunge = 4;
         chopFence(fi, u, k);
       }
@@ -1058,7 +1060,7 @@
         u.vx *= 0.9;
         u.vy *= 0.9;
         u.x += Math.sin(state.t * 0.9 + u.seed) * k.spd * 0.15 * dt;
-        fencePush(u, k, false);
+        fencePush(u, k);
         u.x = clampX(u.x);
         u.y = clampY(u.y);
         continue;
@@ -1148,7 +1150,7 @@
         }
       }
 
-      fencePush(u, k, true);
+      fencePush(u, k);
 
       if (u.big) {
         u.sp -= dt;
