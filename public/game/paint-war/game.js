@@ -33,9 +33,9 @@
   const KINDS = [
     { id: 'mage', name: 'Mage', color: '#a97cf0', hp: 100, atk: 9, cd: 1.25, reach: 175, keep: 125, spd: 44, r: 11, shot: 'fire', splash: 66 },
     { id: 'archer', name: 'Archer', color: '#4fd1a5', hp: 120, atk: 10, cd: 0.58, reach: 340, keep: 270, spd: 62, r: 11, shot: 'arrow' },
-    { id: 'sword', name: 'Swordsman', color: '#6aa8ff', hp: 200, atk: 12, cd: 0.50, reach: 26, spd: 88, r: 12 },
-    { id: 'axe', name: 'Axeman', color: '#ff5c8a', hp: 265, atk: 21, cd: 1.02, reach: 30, spd: 46, r: 13 },
-    { id: 'knight', name: 'Knight', color: '#ffc23c', hp: 300, atk: 13, cd: 0.78, reach: 34, spd: 92, r: 15, charge: true },
+    { id: 'sword', name: 'Swordsman', color: '#6aa8ff', hp: 205, atk: 12, cd: 0.46, reach: 26, spd: 92, r: 12, block: 0.45 },
+    { id: 'axe', name: 'Axeman', color: '#ff5c8a', hp: 275, atk: 22, cd: 1.02, reach: 30, spd: 50, r: 13 },
+    { id: 'knight', name: 'Knight', color: '#ffc23c', hp: 300, atk: 13, cd: 0.78, reach: 34, spd: 92, r: 15, charge: true, armor: 0.08 },
   ];
 
   // ---------- 画小人（2 倍分辨率，细线条、带明暗） ----------
@@ -725,8 +725,15 @@
     return best;
   }
 
-  function hit(target, dmg, from) {
+  function hit(target, dmg, from, ranged) {
     if (target.dead) return;
+    const blk = ranged ? (KINDS[target.k].block || 0) : (KINDS[target.k].armor || 0);
+    if (blk > 0) {
+      // 剑士举盾：远程伤害被挡掉一大半
+      dmg = dmg * (1 - blk);
+      for (let q = 0; q < 2; q++) puff(target.x + (Math.random() - 0.5) * 10, target.y - 20 * SCALE, 1, '#d7e6ff');
+      if (Math.random() < 0.5) beep(760, 0.03, 'sine', 0.008);
+    }
     target.hp -= dmg;
     target.flash = 0.1;
     if (from) {
@@ -1217,7 +1224,7 @@
           if (s.big) {
             if (s.hitSet.indexOf(u) < 0) {
               s.hitSet.push(u);
-              hit(u, s.dmg, null);
+              hit(u, s.dmg, null, true);
               for (let q = 0; q < 3; q++) puff(u.x, u.y - 18 * SCALE, 1, '#ffe0b0');
             }
             continue;
@@ -1231,14 +1238,14 @@
               const dd = Math.hypot(o.x - s.x, oy - s.y);
               if (dd < s.splash) {
                 const falloff = dd < s.splash * 0.45 ? 1 : 0.62;
-                hit(o, Math.max(3, Math.round(s.dmg * falloff)), null);
+                hit(o, Math.max(3, Math.round(s.dmg * falloff)), null, true);
               }
             }
             fireBurst(s.x, s.y, s.splash);
             state.scorch.push({ x: s.x, y: s.y + 26 * SCALE, r: s.splash * 0.62, life: 0.7, max: 0.7 });
             state.shake = Math.max(state.shake, 1.8);
           } else {
-            hit(u, s.dmg, null);
+            hit(u, s.dmg, null, true);
           }
           done = true;
           break;
