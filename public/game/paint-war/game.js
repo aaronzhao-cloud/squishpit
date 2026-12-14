@@ -793,6 +793,8 @@
 
   function hit(target, dmg, from, ranged) {
     if (target.dead) return;
+    if (!isFinite(dmg)) dmg = 1;
+    if (!isFinite(target.hp)) target.hp = target.maxHp || 1;
     const blk = ranged ? (KINDS[target.k].block || 0) : (KINDS[target.k].armor || 0);
     if (blk > 0) {
       // 剑士举盾：远程伤害被挡掉一大半
@@ -899,8 +901,14 @@
       for (let q = 0; q < 3; q++) puff(u.x, u.y, 1, 'rgba(255,240,205,0.95)');
     }
     const cs = championOf(k);
+    const proto = members[0] || {};
     state.units.push({
       k: kindIdx,
+      side: proto.side || 0,
+      foe: proto.side === 1,
+      atk: Math.round((proto.atk || k.atk) * 2.2),
+      dmgMul: proto.dmgMul || 1,
+      spdM: proto.spdM || 1,
       x: cx,
       y: cy,
       vx: 0,
@@ -1165,12 +1173,14 @@
           if (k.shot) {
             const sp = (k.shot === 'arrow' ? 560 : 420) * SCALE;
             const lead = Math.min(0.5, d / sp);
+            const oy = u.y - 30 * SCALE;
+            const tbf = target.big ? 2.05 : 1;
             const tx = target.x + target.vx * lead;
-            const ty = target.y + target.vy * lead;
-            const ang = Math.atan2(ty - u.y, tx - u.x);
+            const ty = target.y - 26 * SCALE * tbf + target.vy * lead;
+            const ang = Math.atan2(ty - oy, tx - u.x);
             state.shots.push({
               x: u.x + Math.cos(ang) * 8 * SCALE,
-              y: u.y - 30 * SCALE + Math.sin(ang) * 6 * SCALE,
+              y: oy + Math.sin(ang) * 6 * SCALE,
               vx: Math.cos(ang) * sp,
               vy: Math.sin(ang) * sp,
               ang,
@@ -1250,73 +1260,107 @@
       u.y = clampY(u.y);
     }
 
-    // 远程弹药（带预判飞行，命中判定按二维距离）
-    for (let i = state.shots.length - 1; i >= 0; i--) {
-      const s = state.shots[i];
-      s.x += s.vx * dt;
-      s.y += s.vy * dt;
-      s.life -= dt;
-
-      // 打在栅栏上
-      let blocked = false;
-      for (let fi = state.fences.length - 1; fi >= 0; fi--) {
-        const f = state.fences[fi];
-        if (Math.min(Math.abs(f.x1 - s.x), Math.abs(f.x2 - s.x)) > 60) continue;
-        if (Math.min(Math.abs(f.y1 - s.y), Math.abs(f.y2 - s.y)) > 60) continue;
-        const cp = fenceClosest(f, s.x, s.y);
-        if (Math.hypot(cp.x - s.x, cp.y - s.y) > 10 * SCALE) continue;
-        f.hp -= s.dmg * 0.7;
-        f.hit = 0.12;
-        if (f.hp <= 0) breakFence(fi);
-        else puff(s.x, s.y, 2, '#d8a76a');
-        blocked = true;
-        break;
+    // 远程弹药：子步推进 + 空间网格。
+    // 旧版一帧直接跨半屏，人多掉帧时（dt 0.05、箭速约 1000px/秒 = 每帧 50px）箭会整支穿过身体，
+    // 看起来就是"射不死"；现在每 10px 查一次碰撞，而且只查身边 3x3 格，上百支箭也不拖慢。
+    if (state.shots.length) {
+      const CELL = 96 * SCALE;
+      const grid = new Map();
+      for (let gi = 0; gi < units.length; gi++) {
+        const u = units[gi];
+        if (u.dead) continue;
+        const key = Math.floor(u.x / CELL) + ',' + Math.floor(u.y / CELL);
+        const arr = grid.get(key);
+        if (arr) arr.push(u);
+        else grid.set(key, [u]);
       }
-      if (blocked && !s.big) {
-        state.shots.splice(i, 1);
-        continue;
-      }
+      const near = [];
+      const SUB = 10;
 
-      let done = false;
-      for (let j = 0; j < units.length; j++) {
-        const u = units[j];
-        if (u.dead || (run.on ? (u.side || 0) === (s.side || 0) : u.k === s.k)) continue;
-        const bf = u.big ? 2.05 : 1;
-        const cy = u.y - 26 * SCALE * bf;
-        const rr = (KINDS[u.k].r * 1.15 + 5) * SCALE * bf;
-        if ((u.x - s.x) * (u.x - s.x) + (cy - s.y) * (cy - s.y) < rr * rr) {
-          if (s.big) {
-            if (s.hitSet.indexOf(u) < 0) {
-              s.hitSet.push(u);
-              hit(u, s.dmg, null, true);
-              for (let q = 0; q < 3; q++) puff(u.x, u.y - 18 * SCALE, 1, '#ffe0b0');
-            }
-            continue;
+      for (let i = state.shots.length - 1; i >= 0; i--) {
+        const s = state.shots[i];
+        s.life -= dt;
+        const mx = s.vx * dt;
+        const my = s.vy * dt;
+        const dist = Math.hypot(mx, my) || 0.001;
+        const steps = Math.max(1, Math.min(16, Math.ceil(dist / SUB)));
+        const sx = mx / steps;
+        const sy = my / steps;
+        let gone = false;
+
+        for (let st = 0; st < steps && !gone; st++) {
+          s.x += sx;
+          s.y += sy;
+
+          // 打在栅栏上
+          for (let fi = state.fences.length - 1; fi >= 0; fi--) {
+            const f = state.fences[fi];
+            if (Math.min(Math.abs(f.x1 - s.x), Math.abs(f.x2 - s.x)) > 60) continue;
+            if (Math.min(Math.abs(f.y1 - s.y), Math.abs(f.y2 - s.y)) > 60) continue;
+            const cp = fenceClosest(f, s.x, s.y);
+            if (Math.hypot(cp.x - s.x, cp.y - s.y) > 10 * SCALE) continue;
+            f.hp -= s.dmg * 0.7;
+            f.hit = 0.12;
+            if (f.hp <= 0) breakFence(fi);
+            else puff(s.x, s.y, 2, '#d8a76a');
+            if (!s.big) gone = true;
+            break;
           }
-          if (s.splash > 0) {
-            // 火魔法：距离短，但一炸一大片，边上一圈也被燎到
-            for (let m = 0; m < units.length; m++) {
-              const o = units[m];
-              if (o.dead || (run.on ? (o.side || 0) === (s.side || 0) : o.k === s.k)) continue;
-              const oy = o.y - 26 * SCALE;
-              const dd = Math.hypot(o.x - s.x, oy - s.y);
-              if (dd < s.splash) {
-                const falloff = dd < s.splash * 0.45 ? 1 : 0.62;
-                hit(o, Math.max(3, Math.round(s.dmg * falloff)), null, true);
+          if (gone) break;
+
+          // 命中单位：只看身边 3x3 格
+          near.length = 0;
+          const gx0 = Math.floor(s.x / CELL);
+          const gy0 = Math.floor(s.y / CELL);
+          for (let ax = gx0 - 1; ax <= gx0 + 1; ax++) {
+            for (let ay = gy0 - 1; ay <= gy0 + 1; ay++) {
+              const arr = grid.get(ax + ',' + ay);
+              if (arr) for (let q = 0; q < arr.length; q++) near.push(arr[q]);
+            }
+          }
+
+          for (let j = 0; j < near.length; j++) {
+            const u = near[j];
+            if (u.dead || (run.on ? (u.side || 0) === (s.side || 0) : u.k === s.k)) continue;
+            const bf = u.big ? 2.05 : 1;
+            const cy = u.y - 26 * SCALE * bf;
+            const rr = (KINDS[u.k].r * 1.15 + 6) * SCALE * bf;
+            if ((u.x - s.x) * (u.x - s.x) + (cy - s.y) * (cy - s.y) > rr * rr) continue;
+
+            if (s.big) {
+              if (s.hitSet.indexOf(u) < 0) {
+                s.hitSet.push(u);
+                hit(u, s.dmg, null, true);
+                for (let q = 0; q < 3; q++) puff(u.x, u.y - 18 * SCALE, 1, '#ffe0b0');
               }
+              continue;
             }
-            fireBurst(s.x, s.y, s.splash);
-            state.scorch.push({ x: s.x, y: s.y + 26 * SCALE, r: s.splash * 0.62, life: 0.7, max: 0.7 });
-            state.shake = Math.max(state.shake, 1.8);
-          } else {
-            hit(u, s.dmg, null, true);
+            if (s.splash > 0) {
+              // 火魔法：距离短，但一炸一大片，边上一圈也被燎到
+              for (let m = 0; m < units.length; m++) {
+                const o = units[m];
+                if (o.dead || (run.on ? (o.side || 0) === (s.side || 0) : o.k === s.k)) continue;
+                const oy = o.y - 26 * SCALE;
+                const dd = Math.hypot(o.x - s.x, oy - s.y);
+                if (dd < s.splash) {
+                  const falloff = dd < s.splash * 0.45 ? 1 : 0.62;
+                  hit(o, Math.max(3, Math.round(s.dmg * falloff)), null, true);
+                }
+              }
+              fireBurst(s.x, s.y, s.splash);
+              state.scorch.push({ x: s.x, y: s.y + 26 * SCALE, r: s.splash * 0.62, life: 0.7, max: 0.7 });
+              state.shake = Math.max(state.shake, 1.8);
+            } else {
+              hit(u, s.dmg, null, true);
+            }
+            gone = true;
+            break;
           }
-          done = true;
-          break;
         }
-      }
-      if (done || s.life <= 0 || s.x < -60 || s.x > W + 60 || s.y < -60 || s.y > H + 60) {
-        state.shots.splice(i, 1);
+
+        if (gone || s.life <= 0 || s.x < -60 || s.x > W + 60 || s.y < -60 || s.y > H + 60) {
+          state.shots.splice(i, 1);
+        }
       }
     }
 
