@@ -129,23 +129,22 @@
   });
 
   // ---------- 形状分析：形状 → 属性 ----------
-  // 体量(大不大) = 墨量；胖瘦 = 外接框里填得多满；尖不尖 = 轮廓半径的高频抖动
+  // 体量(大不大)=占盒子多少 / 胖瘦(实不实)=体内填充 / 尖不尖=轮廓复杂度 / 完整度=是不是一个整体
   function analyze(canvas) {
     const ctx = canvas.getContext('2d');
     const { width, height } = canvas;
     const data = ctx.getImageData(0, 0, width, height).data;
 
     const mask = new Uint8Array(width * height);
-    let minX = width, minY = height, maxX = -1, maxY = -1, ink = 0, sx = 0, sy = 0;
+    let minX = width, minY = height, maxX = -1, maxY = -1, ink = 0;
 
     for (let y = 0; y < height; y++) {
+      const row = y * width;
       for (let x = 0; x < width; x++) {
-        const i = y * width + x;
+        const i = row + x;
         if (data[i * 4 + 3] > 45) {
           mask[i] = 1;
           ink++;
-          sx += x;
-          sy += y;
           if (x < minX) minX = x;
           if (x > maxX) maxX = x;
           if (y < minY) minY = y;
@@ -158,10 +157,31 @@
     const bw = maxX - minX + 1;
     const bh = maxY - minY + 1;
 
-    // 外接框填充率：胖子高，细长条 / 空心低
-    const fill = ink / (bw * bh);
+    // 连通块：一整块身体 vs 一堆碎渣
+    const seen = new Uint8Array(width * height);
+    const stack = new Int32Array(width * height);
+    let largest = 0;
+    for (let y = minY; y <= maxY; y++) {
+      for (let x = minX; x <= maxX; x++) {
+        const i0 = y * width + x;
+        if (!mask[i0] || seen[i0]) continue;
+        let sp = 0, n = 0;
+        stack[sp++] = i0;
+        seen[i0] = 1;
+        while (sp) {
+          const c = stack[--sp];
+          n++;
+          const cx = c % width;
+          if (cx > 0 && mask[c - 1] && !seen[c - 1]) { seen[c - 1] = 1; stack[sp++] = c - 1; }
+          if (cx < width - 1 && mask[c + 1] && !seen[c + 1]) { seen[c + 1] = 1; stack[sp++] = c + 1; }
+          if (c - width >= 0 && mask[c - width] && !seen[c - width]) { seen[c - width] = 1; stack[sp++] = c - width; }
+          if (c + width < mask.length && mask[c + width] && !seen[c + width]) { seen[c + width] = 1; stack[sp++] = c + width; }
+        }
+        if (n > largest) largest = n;
+      }
+    }
 
-    // 尖不尖：轮廓周长 / 外接框周长。圆 ≈0.8，方块 ≈1.0，一颗星能到 3 以上
+    // 轮廓复杂度：周长 / 外接框周长。圆 ≈0.9，方块 ≈1.1，一颗星能到 3 以上
     let per = 0;
     for (let y = minY; y <= maxY; y++) {
       for (let x = minX; x <= maxX; x++) {
@@ -174,7 +194,6 @@
       }
     }
     const rough = per / (2 * (bw + bh));
-    const hf = rough;
 
     // 像素颜色（用来做碎屑）
     const pixels = [];
@@ -195,27 +214,72 @@
     sprite.height = bh;
     sprite.getContext('2d').drawImage(canvas, minX, minY, bw, bh, 0, 0, bw, bh);
 
-    // 大不大：占画布多少
-    const inkFrac = ink / (width * height);
-    const sizeK = clamp(Math.sqrt(inkFrac / 0.12), 0.3, 2.0);
-    // 胖瘦：单位长度的“肉量”，细长条低，圆胖高
-    const thick = ink / (Math.max(bw, bh) * Math.max(bw, bh));
-    const fatK = clamp((thick - 0.22) / 0.65, 0, 1.35);
-    // 尖不尖：轮廓半径的高频抖动
-    const spikeK = clamp((rough - 1.12) / 0.6, 0, 1.5);
+    const cover = (bw * bh) / (width * height);   // 外形占盒子多少
+    const inkFrac = ink / (width * height);       // 实际画了多少肉
+    const fill = ink / (bw * bh);                 // 体内实不实
+    const sol = largest / ink;                    // 完整度：最大那一块占比
 
-    const maxHp = Math.round(55 + 82 * sizeK + 42 * fatK - 16 * spikeK * sizeK);
-    const atk = Math.round((5.5 + 1.6 * spikeK + 1.2 * sizeK - 2.4 * fatK) * 1.7 * 10) / 10;
-    const spd = Math.round(clamp(150 - 50 * fatK - 26 * sizeK, 45, 150));
-    const interval = clamp(0.72 - spd / 330, 0.3, 0.6);
+    // 尖不尖：从重心向外打 48 条射线，量轮廓半径的起伏（空心描边不算尖）
+    let cx = 0, cy = 0, cn = 0;
+    for (let y = minY; y <= maxY; y += 2) {
+      for (let x = minX; x <= maxX; x += 2) {
+        if (mask[y * width + x]) { cx += x; cy += y; cn++; }
+      }
+    }
+    cx /= cn; cy /= cn;
+    let rSum = 0, rSum2 = 0, rCnt = 0;
+    for (let k = 0; k < 48; k++) {
+      const a = (k / 48) * Math.PI * 2, dx = Math.cos(a), dy = Math.sin(a);
+      let r = 0;
+      for (let st = 3; st < 430; st += 3) {
+        const x = Math.round(cx + dx * st), y = Math.round(cy + dy * st);
+        if (x < 0 || y < 0 || x >= width || y >= height) break;
+        if (mask[y * width + x]) r = st;
+      }
+      if (r > 0) { rSum += r; rSum2 += r * r; rCnt++; }
+    }
+    const rMean = rCnt ? rSum / rCnt : 0;
+    const cv = rCnt > 1 && rMean > 1 ? Math.sqrt(Math.max(0, rSum2 / rCnt - rMean * rMean)) / rMean : 0;
+
+    // 体量：真正画了多少肉（占盒子面积），不是外接框多大
+    const sizeK = clamp(Math.sqrt(inkFrac / 0.11), 0.32, 1.55);
+    const bodyK = clamp((fill - 0.16) / 0.50, 0, 1.2);
+    // 尖：轮廓复杂 * 有实体（细线/空心不算尖，不然乱划都能骗到伤害）
+    const spikeK = clamp((rough - 1.10) / 0.80, 0, 1.30) * clamp(fill / 0.45, 0, 1);
+    const coh = 0.55 + 0.45 * sol;                                  // 碎渣整体变弱
+    const solid = 0.6 + 0.4 * clamp(fill / 0.40, 0, 1);             // 空心/细线没有分量
+
+    const agi = clamp(1 - 0.55 * bodyK - 0.35 * sizeK, 0, 1);
+    const maxHp = Math.round((30 + 70 * sizeK + 90 * bodyK) * coh * solid);
+    const atk = Math.round((4.4 + 13 * spikeK + 4.2 * sizeK + 2.2 * bodyK) * coh * 10) / 10;
+    const interval = Math.round((0.58 - 0.26 * agi) * 100) / 100;
+    const armor = Math.min(0.45, 0.30 * bodyK + 0.06 * sizeK);
+    const dodge = clamp((agi - 0.5) * 0.24, 0, 0.13);
+    const pierce = Math.min(0.6, spikeK * 0.55);
+    const spd = Math.round(clamp(70 + 82 * agi, 45, 150));
+
+    // 形象评分：占框 / 完整 / 有轮廓细节
+    const detail = clamp(0.45 + 0.35 * Math.min(1, fill / 0.45) + 0.2 * Math.min(1, spikeK), 0, 1);
+    const qCover = clamp(inkFrac / 0.10, 0, 1);
+    const qSol = clamp((sol - 0.15) / 0.85, 0, 1);
+    const quality = Math.round(100 * (0.42 * qCover + 0.28 * qSol + 0.30 * detail));
+    const grade = quality >= 90 ? 'S' : quality >= 75 ? 'A' : quality >= 60 ? 'B' : quality >= 42 ? 'C' : 'D';
+
+    let coach;
+    if (qSol < 0.8) coach = 'scattered bits fall apart — draw one connected body';
+    else if (qCover < 0.55) coach = 'too small — use more of the box, small bodies fold fast';
+    else if (fill < 0.30) coach = 'a hollow outline has no weight — fill the body in';
+    else if (spikeK < 0.22) coach = 'armoured tank: Vex cannot dodge you, but Chonk shrugs off small hits';
+    else if (bodyK < 0.45) coach = 'glass cannon: spikes shred Chonk, but Vex will out-dance you';
+    else coach = 'spiky and solid — this build can crack Chonk and hold up against Vex';
 
     const traits = {
       sizeK,
-      fatK,
+      bodyK,
       spikeK,
-      big: sizeK > 1.4 ? 2 : sizeK > 0.85 ? 1 : 0,
-      fat: fatK > 0.85 ? 2 : fatK > 0.4 ? 1 : 0,
-      sharp: spikeK > 0.95 ? 2 : spikeK > 0.4 ? 1 : 0,
+      big: sizeK > 1.15 ? 2 : sizeK > 0.8 ? 1 : 0,
+      fat: bodyK > 0.72 ? 2 : bodyK > 0.32 ? 1 : 0,
+      sharp: spikeK > 0.85 ? 2 : spikeK > 0.3 ? 1 : 0,
     };
 
     return {
@@ -225,12 +289,17 @@
       ink,
       pixels,
       fill,
-      hf,
+      hf: rough,
+      cover,
+      sol,
       sizeK,
-      fatK,
+      bodyK,
       spikeK,
       traits,
-      stats: { maxHp, atk, spd, interval },
+      quality,
+      grade,
+      coach,
+      stats: { maxHp, atk, spd, interval, armor, dodge, pierce, agi },
       words: traitWords(traits),
     };
   }
@@ -247,11 +316,11 @@
   const FOE_DEFS = [
     {
       id: 'pip',
-      hpMul: 0.74,
-      atkMul: 0.56,
       name: 'Pip',
       tier: 1,
-      tag: 'small · soft',
+      tag: 'soft · quick',
+      tip: 'Pip is soft — a solid body beats it. If you lose to Pip, your shape is too small.',
+      stats: { maxHp: 85, atk: 8, interval: 0.55, armor: 0.02, dodge: 0.02, pierce: 0 },
       color: '#ffd166',
       draw(g, S) {
         const cx = S / 2, cy = S * 0.6, r = S * 0.155;
@@ -273,11 +342,11 @@
     },
     {
       id: 'chonk',
-      hpMul: 0.9,
-      atkMul: 0.73,
       name: 'Chonk',
       tier: 2,
-      tag: 'fat · heavy hits',
+      tag: 'huge · armour',
+      tip: 'Chonk is a slab of armour: it shrugs off 8 damage from every hit, so fast little taps do nothing. You need big spiky hits that punch through.',
+      stats: { maxHp: 280, atk: 14, interval: 0.60, armor: 0.15, dodge: 0, pierce: 0, block: 8, evade: 0 },
       color: '#ff9f6e',
       draw(g, S) {
         const cx = S / 2, cy = S * 0.55, r = S * 0.34;
@@ -300,11 +369,11 @@
     },
     {
       id: 'vex',
-      hpMul: 0.94,
-      atkMul: 0.94,
       name: 'Vex',
       tier: 3,
-      tag: 'big · spiked',
+      tag: 'fast · evasive',
+      tip: 'Vex is a blur — it dodges light attackers but a heavy body is too big to dodge. Draw fat and heavy, or your hits keep missing.',
+      stats: { maxHp: 175, atk: 15.5, interval: 0.30, armor: 0.05, dodge: 0, pierce: 0.05, block: 0, evade: 0.60 },
       color: '#a97cf0',
       draw(g, S) {
         const cx = S / 2, cy = S * 0.55;
@@ -365,10 +434,9 @@
     const box = analyze(c);
     if (!box) return null;
     box.color = def.color;
-    const hm = def.hpMul || 1, am = def.atkMul || 1;
-    box.stats.maxHp = Math.round(box.stats.maxHp * hm);
-    box.stats.atk = Math.round(box.stats.atk * am * 10) / 10;
-    return { id: def.id, name: def.name, tag: def.tag, tier: def.tier || 1, box };
+    box.stats = { ...def.stats, agi: 0.5 };
+    box.words = def.tag.split(' \u00b7 ');
+    return { id: def.id, name: def.name, tag: def.tag, tip: def.tip, tier: def.tier || 1, box };
   }
 
   // ---------- 战斗 ----------
@@ -411,8 +479,13 @@
       atk: s.atk,
       spd: s.spd,
       interval: s.interval,
+      armor: s.armor || 0,
+      dodge: s.dodge || 0,
+      pierce: s.pierce || 0,
+      block: s.block || 0,
+      evade: s.evade || 0,
       windup: 0.26,
-      mass: clamp(s.maxHp / 250, 0.18, 1.15),
+      mass: clamp(s.maxHp / 300 + (s.armor || 0) * 0.9, 0.18, 1.3),
       words: box.words,
       x: isPlayer ? W * 0.1 : W * 0.9,
       dir: isPlayer ? 1 : -1,
@@ -509,6 +582,7 @@
   }
 
   function startBattle(mineBox, foeBox, foeName) {
+    state.pBox = mineBox;
     state.p = entity(mineBox, true, 'You');
     state.e = entity(foeBox, false, foeName);
     state.t = 0;
@@ -532,8 +606,9 @@
     $('ename').textContent = foeName;
     $('ptag').textContent = state.p.words.join(' · ');
     $('etag').textContent = state.e.words.join(' · ');
-    $('pstat').textContent = `${state.p.maxHp} hp · ${state.p.atk} atk · ${Math.round(state.p.spd)} spd`;
-    $('estat').textContent = `${state.e.maxHp} hp · ${state.e.atk} atk · ${Math.round(state.e.spd)} spd`;
+    state.e.tip = (FOES[pickedFoe] && FOES[pickedFoe].tip) || '';
+    $('pstat').textContent = statLine(state.p);
+    $('estat').textContent = statLine(state.e);
     updateHud();
     updateRage();
 
@@ -551,6 +626,10 @@
       if (state.running) state.raf = requestAnimationFrame(loop);
     };
     state.raf = requestAnimationFrame(loop);
+  }
+
+  function statLine(ent) {
+    return `${ent.maxHp} hp · ${ent.atk} atk · ${ent.interval.toFixed(2)}s · ${Math.round((ent.armor || 0) * 100)}% ar`;
   }
 
   function updateHud() {
@@ -586,13 +665,41 @@
     }
   }
 
+  // 伤害结算：护甲减伤、尖刺破甲、身法闪避
+  function armorEff(tgt, att) {
+    return clamp((tgt.armor || 0) * (1 - (att.pierce || 0)), 0, 0.35);
+  }
+
+  // 对撞伤害：重的推得动轻的
+  function clashDamage(att, tgt, mul) {
+    const mf = 0.7 + 0.6 * (att.mass / (att.mass + tgt.mass));
+    const raw = att.atk * mul * mf * (1 - armorEff(tgt, att)) - (tgt.block || 0) * 0.5;
+    return Math.max(1, Math.round(raw));
+  }
+
+  function dodgeChance(tgt, att) {
+    const evade = (tgt.evade || 0) * clamp(1.35 - (att.mass || 1), 0, 1);
+    return clamp((tgt.dodge || 0) + evade, 0, 0.65);
+  }
+
+  function rollDamage(att, tgt, mul = 1) {
+    if (Math.random() < dodgeChance(tgt, att)) return { dmg: 0, crit: false, dodged: true };
+    const crit = Math.random() < 0.15;
+    let d = att.atk * mul * (0.92 + Math.random() * 0.16) * (crit ? 1.9 : 1);
+    d = d * (1 - armorEff(tgt, att)) - (tgt.block || 0) * (1 - (att.pierce || 0));
+    return { dmg: Math.max(1, Math.round(d)), crit, dodged: false };
+  }
+
   // 开场对冲：两头撞在一起，双方都吃一下
   function clash() {
     const p = state.p, e = state.e;
-    p.hp -= Math.round(e.atk * 0.72);
-    e.hp -= Math.round(p.atk * 0.72);
-    state.taken += Math.round(e.atk * 0.72);
-    state.dealt += Math.round(p.atk * 0.72);
+    const pOut = clashDamage(p, e, 0.85);
+    const eOut = clashDamage(e, p, 0.85);
+    p.hp -= eOut;
+    e.hp -= pOut;
+    state.taken += eOut;
+    state.dealt += pOut;
+    state.rage = Math.min(100, state.rage + 10);
     p.squash = 1; e.squash = 1;
     p.kick = -260; e.kick = 260;
     p.mode = 'idle'; e.mode = 'idle';
@@ -608,22 +715,31 @@
     slash(hx, hy, 12);
     burst(hx, hy, e.pixels, 18, 1.5);
     float(hx, hy - 40, 'CLASH', '#ff7a33', 30);
+    updateRage();
     updateHud();
     beep(85, 0.24, 'sawtooth', 0.09);
     checkDead();
   }
 
   function hit(att, tgt) {
-    const crit = Math.random() < 0.18;
-    let dmg = att.atk * (0.88 + Math.random() * 0.3);
-    if (crit) dmg *= 2.05;
-    dmg = Math.round(dmg);
+    const roll = rollDamage(att, tgt, 1);
+    att.lunge = 24 * att.dir;
+
+    if (roll.dodged) {
+      att.mode = 'recover';
+      att.modeT = 0.07;
+      float(tgt.x, GROUND - tgt.h - 24, 'MISS', '#9c8f80', 24);
+      beep(280, 0.03, 'sine', 0.03);
+      return;
+    }
+
+    const crit = roll.crit;
+    const dmg = roll.dmg;
 
     tgt.hp -= dmg;
     tgt.squash = 1;
     tgt.flash = 0.16;
     tgt.kick = att.dir * (130 + 260 * (1 - tgt.mass));
-    att.lunge = 24 * att.dir;
 
     state.shake = Math.min(26, 9 + dmg * 0.4);
     state.freeze = crit ? 0.09 : 0.055;
@@ -637,7 +753,7 @@
     burst(hx, hy, tgt.pixels, crit ? 18 : 10, crit ? 1.6 : 1.05);
     float(hx, hy - 28, crit ? 'CRIT ' + dmg : dmg, crit ? '#ff2f1c' : '#2b2724', crit ? 36 : 26);
 
-    state.rage = Math.min(100, state.rage + (att === state.p ? 15 + dmg * 0.5 : 6));
+    state.rage = Math.min(100, state.rage + (att === state.p ? 11 + dmg * 0.35 : 6));
     updateRage();
     updateHud();
     beep(crit ? 250 : 175, 0.05, 'square', 0.05);
@@ -652,7 +768,7 @@
     updateRage();
     p.lunge = 46;
     p.x += 80;
-    const dmg = Math.round(p.atk * 2.4);
+    const dmg = Math.max(1, Math.round(p.atk * 1.9 * (1 - armorEff(e, p)) - (e.block || 0)));
     e.hp -= dmg;
     state.dealt += dmg;
     e.squash = 1.5;
@@ -861,10 +977,12 @@
     const foeName = state.e.name;
     const left = Math.max(0, Math.round((state.p.hp / state.p.maxHp) * 100));
     const grade = !playerWon ? 'F' : left > 70 ? 'S' : left > 45 ? 'A' : left > 20 ? 'B' : 'C';
+    const build = state.pBox ? `${state.pBox.grade} (${state.pBox.quality})` : '?';
+    const tip = (state.e && state.e.tip) || '';
     $('result-title').textContent = playerWon ? `You win — ${grade} rank` : 'You lose';
     $('result-sub').textContent = playerWon
-      ? `${foeName} flattened in ${Math.round(state.endT || state.t)}s · you dealt ${state.dealt}, took ${state.taken} · ${left}% hp left`
-      : `${foeName} beat you by ${state.taken - state.dealt} hp. Draw fatter for hp, spikier for damage, bigger for both.`;
+      ? `${foeName} flattened in ${Math.round(state.endT || state.t)}s · you dealt ${state.dealt}, took ${state.taken} · ${left}% hp left · your build ${build}`
+      : `${foeName} out-hit you by ${state.taken - state.dealt} hp. ${tip} Your build was ${build}.`;
     $('result').classList.remove('hidden');
     beep(playerWon ? 660 : 180, 0.18, playerWon ? 'triangle' : 'sine', 0.05);
   }
@@ -881,12 +999,15 @@
       holder.innerHTML = '<span class="dim">nothing yet — draw something</span>';
       return;
     }
-    const s = box.stats;
+    const st = box.stats;
     holder.innerHTML = `
-      <span class="chip hp">${s.maxHp} hp</span>
-      <span class="chip atk">${s.atk} atk</span>
-      <span class="chip spd">${s.spd} spd</span>
+      <span class="chip grade g${box.grade}">${box.grade} build · ${box.quality}</span>
+      <span class="chip hp">${st.maxHp} hp</span>
+      <span class="chip atk">${st.atk} atk</span>
+      <span class="chip spd">${st.interval.toFixed(2)}s swing</span>
+      <span class="chip arm">${Math.round(st.armor * 100)}% armor</span>
       <span class="chip word">${box.words.map((w) => `<em>${w}</em>`).join('')}</span>
+      <span class="coach">${box.coach}</span>
     `;
   }
 
@@ -928,6 +1049,12 @@
       const tg = document.createElement('i');
       tg.textContent = foe.tag;
       card.appendChild(tg);
+
+      const fs = document.createElement('i');
+      fs.className = 'fs';
+      const fst = foe.box.stats;
+      fs.textContent = fst.block ? `${fst.maxHp} hp · blocks ${fst.block}` : fst.evade ? `${fst.maxHp} hp · evasive` : `${fst.maxHp} hp · ${fst.atk} atk`;
+      card.appendChild(fs);
 
       card.addEventListener('click', () => {
         pickedFoe = idx;
@@ -1073,6 +1200,40 @@
   window.__dbState = state;
   window.__dbAnalyze = analyze;
   window.__dbPick = (i) => { pickedFoe = i; renderFoes(); };
+  window.__dbStep = (dt = 1 / 60, n = 1) => { for (let i = 0; i < n; i++) update(dt); render(); };
+  window.__dbSim = (mine, foeIdx, n = 300) => {
+    const foe = FOES[foeIdx];
+    const mk = (st) => ({
+      hp: st.maxHp, atk: st.atk, interval: st.interval,
+      armor: st.armor || 0, dodge: st.dodge || 0, pierce: st.pierce || 0,
+      block: st.block || 0, evade: st.evade || 0,
+      mass: clamp(st.maxHp / 300 + (st.armor || 0) * 0.9, 0.18, 1.3),
+    });
+    let wins = 0, tSum = 0;
+    for (let k = 0; k < n; k++) {
+      const A = mk(mine.stats), B = mk(foe.box.stats);
+      A.hp -= clashDamage(B, A, 0.85);
+      B.hp -= clashDamage(A, B, 0.85);
+      let ta = 0.5, tb = 0.6, t = 0, rage = 12;
+      while (A.hp > 0 && B.hp > 0 && t < 120) {
+        const dt = 0.02;
+        t += dt; ta -= dt; tb -= dt;
+        if (ta <= 0) {
+          ta = A.interval;
+          const r = rollDamage(A, B, 1);
+          if (!r.dodged) { B.hp -= r.dmg; rage = Math.min(100, rage + 11 + r.dmg * 0.35); }
+          if (rage >= 100 && B.hp > 0) { rage = 0; B.hp -= Math.max(1, Math.round(A.atk * 1.9 * (1 - armorEff(B, A)) - (B.block || 0))); }
+        }
+        if (tb <= 0) {
+          tb = B.interval;
+          const r = rollDamage(B, A, 1);
+          if (!r.dodged) A.hp -= r.dmg;
+        }
+      }
+      if (B.hp <= 0 && A.hp > 0) { wins++; tSum += t; }
+    }
+    return { win: wins / n, ttk: wins ? tSum / wins : 0 };
+  };
 
   toggleTip();
   renderFoes();

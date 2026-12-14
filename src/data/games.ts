@@ -43,16 +43,17 @@ export const games: Game[] = [
     title: 'Draw Battle',
     seoTitle: 'Draw Battle — the shape you draw decides the fight',
     description:
-      'Draw a creature and it becomes a fighter: fat shapes soak damage, spiky shapes hit harder, big shapes get both but move slowly. Pick one of three opponents — easy, tough, or nasty — and see whose shape wins.',
+      'Draw a creature and it becomes a fighter. Fill a big fat body and you get armour and health; add spikes and you trade health for damage that pierces armour. Hollow outlines and scattered scribbles fall apart. One of three opponents will punish whatever you failed to draw.',
     intro:
-      'What you draw is what you get. A chubby blob tanks, a jagged star hits hard but dies fast, a tall noodle is quick and squishy. Draw, check the stats, pick a foe of the right strength, then hit SMASH when the rage bar fills.',
+      'What you draw is what you fight with, so the drawing matters. A solid fat body gives you 45% armour and a big health pool — that is the answer to Vex, who dodges light attackers. A spiky body gets big hits that punch through Chonk, who shrugs off 8 damage from every tap. One connected body that fills the box earns an S build grade; a hasty scribble earns a D and loses to everyone. The build chip under the pad shows your grade and tells you what is missing.',
     embed: '/game/draw-battle/',
     tile: '/tiles/draw-battle.jpg',
     height: 580,
     tags: ['drawing', 'battle', 'toy'],
     controls: [
-      { label: 'Draw', value: 'drag on the pad — the stat chips update live' },
-      { label: 'Pick', value: 'choose ★ / ★★ / ★★★ — each hits harder' },
+      { label: 'Draw', value: 'drag on the pad — stat chips and a build grade update live' },
+      { label: 'Build', value: 'fill a big body for armour, add spikes for damage; the chip tells you what is weak' },
+      { label: 'Pick', value: 'Pip ★ is a pushover, Chonk ★★ blocks small hits, Vex ★★★ dodges light bodies' },
       { label: 'Fight', value: 'hit Fight, then watch it brawl' },
       { label: 'Smash', value: 'rage fills as you land hits — spend it for a big blow' },
       { label: 'Again', value: 'tap anywhere to rematch' },
