@@ -44,7 +44,6 @@ export const games: Game[] = [
     intro: 'Draw something. It fights. That is the whole game.',
     embed: '/game/draw-battle/',
     tile: '/tiles/draw-battle.jpg',
-    shelf: false,
     height: 580,
     tags: ['drawing', 'battle', 'toy'],
     controls: [
