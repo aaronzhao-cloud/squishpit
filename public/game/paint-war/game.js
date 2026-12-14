@@ -38,19 +38,13 @@
     { id: 'knight', name: 'Knight', color: '#ffc23c', hp: 300, atk: 13, cd: 0.78, reach: 34, spd: 92, r: 15, charge: true },
   ];
 
-  // ---------- 画小人 ----------
+  // ---------- 画小人（2 倍分辨率，细线条、带明暗） ----------
   const SPR = {};
+  const INK = '#463b34';
 
-  function face(g, y, r = 7, skin = '#f8dcc0') {
-    g.beginPath();
-    g.arc(0, y, r, 0, Math.PI * 2);
-    g.fillStyle = skin;
-    g.fill();
-    g.stroke();
-  }
-
-  function buildSprite(kind, k) {
-    const S = 72, F = 66;
+  function buildSprite(kind) {
+    const S = 144;
+    const F = 132;
     const c = document.createElement('canvas');
     c.width = S;
     c.height = S;
@@ -58,213 +52,357 @@
     g.translate(S / 2, F);
     g.lineJoin = 'round';
     g.lineCap = 'round';
-    g.strokeStyle = DARK;
-    g.lineWidth = 2.6;
+    g.strokeStyle = INK;
+    g.lineWidth = 4;
 
-    const torso = (w, top, bottom, col) => {
+    // 小工具
+    const path = (pts, close) => {
       g.beginPath();
-      g.rect(-w, top, w * 2, bottom - top);
+      g.moveTo(pts[0][0], pts[0][1]);
+      for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]);
+      if (close !== false) g.closePath();
+    };
+    const paint = (col, lw) => {
+      if (col) { g.fillStyle = col; g.fill(); }
+      if (lw !== 0) { g.lineWidth = lw || 4; g.stroke(); }
+    };
+    const dot = (x, y, r, col) => {
+      g.beginPath();
+      g.arc(x, y, r, 0, Math.PI * 2);
       g.fillStyle = col;
       g.fill();
-      g.stroke();
     };
-    const legs = () => {
+    const limb = (x1, y1, x2, y2, col, w) => {
       g.beginPath();
-      g.moveTo(-2.4, -14);
-      g.lineTo(-4.5, -1);
-      g.moveTo(2.4, -14);
-      g.lineTo(4.5, -1);
-      g.strokeStyle = DARK;
-      g.lineWidth = 3.4;
+      g.moveTo(x1, y1);
+      g.lineTo(x2, y2);
+      g.strokeStyle = col || INK;
+      g.lineWidth = w || 9;
+      g.lineCap = 'round';
       g.stroke();
-      g.lineWidth = 2.6;
+      g.lineWidth = 4;
+      g.strokeStyle = INK;
+    };
+    const eyes = (y, gap) => {
+      dot(-gap, y, 2.2, INK);
+      dot(gap, y, 2.2, INK);
+      g.globalAlpha = 0.75;
+      dot(-gap + 0.7, y - 0.7, 0.8, '#ffffff');
+      dot(gap + 0.7, y - 0.7, 0.8, '#ffffff');
+      g.globalAlpha = 1;
+      g.strokeStyle = INK;
+      g.lineWidth = 1.9;
+      g.beginPath();
+      g.arc(0, y + 4.2, 2.8, 0.5, Math.PI - 0.5);
+      g.stroke();
+      g.lineWidth = 4;
+    };
+    const boots = (col, spread, size) => {
+      const s = size || 1;
+      [-spread, spread].forEach((bx) => {
+        path([
+          [bx - 5 * s, -9 * s],
+          [bx - 6 * s, -2 * s],
+          [bx + 7 * s, -2 * s],
+          [bx + 6 * s, -9 * s],
+        ]);
+        paint(col || '#7d5230', 3.6);
+      });
+    };
+    const legs = (col, spread, top) => {
+      limb(-4.5, top, -spread + 2, -8, null, 9);
+      limb(4.5, top, spread - 2, -8, null, 9);
+      g.strokeStyle = col;
+      g.lineWidth = 6;
+      g.beginPath();
+      g.moveTo(-4.5, top);
+      g.lineTo(-spread + 2, -8);
+      g.moveTo(4.5, top);
+      g.lineTo(spread - 2, -8);
+      g.stroke();
+      g.strokeStyle = INK;
+      g.lineWidth = 4;
     };
 
     if (kind === 'mage') {
-      g.beginPath();
-      g.moveTo(-9, -38);
-      g.lineTo(9, -38);
-      g.lineTo(14, -2);
-      g.lineTo(-14, -2);
-      g.closePath();
-      g.fillStyle = k.color;
+      // 长袍
+      path([[-16, -72], [-24, -8], [-14, -4], [0, -7], [14, -4], [24, -8], [16, -72]]);
+      paint('#8a68d6', 4);
+      // 右侧阴影
+      path([[8, -72], [16, -72], [24, -8], [14, -4], [8, -6]]);
+      g.fillStyle = 'rgba(60,40,110,0.22)';
       g.fill();
-      g.stroke();
-
-      legs();
-      face(g, -45, 7);
-
+      // 腰带
+      path([[-17, -50], [17, -50], [17, -43], [-17, -43]]);
+      paint('#5f42a8', 3.4);
+      dot(0, -46.5, 3.4, '#ffd76b');
+      // 袖子
+      limb(-15, -68, -19, -46, '#7452c4', 10);
+      limb(15, -68, 19, -46, '#7452c4', 10);
+      dot(-19, -42, 4.2, '#f6d7b8');
+      dot(19, -42, 4.2, '#f6d7b8');
+      // 领口
+      path([[-9, -74], [0, -68], [9, -74]]);
+      paint('#b98df0', 3);
+      // 头
+      dot(0, -86, 13, '#f8dcc0');
+      g.strokeStyle = INK;
+      g.lineWidth = 4;
       g.beginPath();
-      g.moveTo(-12, -51);
-      g.lineTo(12, -51);
-      g.lineTo(1, -63);
-      g.closePath();
-      g.fillStyle = k.color;
-      g.fill();
+      g.arc(0, -86, 13, 0, Math.PI * 2);
       g.stroke();
-
-      g.strokeStyle = DARK;
+      eyes(-88, 4.6);
+      // 帽子
+      path([[-21, -97], [-12, -100], [0, -141], [12, -100], [21, -97], [0, -92]], true);
+      paint('#7c5ad0', 4);
+      path([[-13, -101], [13, -101], [11, -96], [-11, -96]]);
+      paint('#5f42a8', 3);
+      // 帽尖小星
+      path([[0, -126], [2.4, -131], [7, -133], [2.4, -135], [0, -140], [-2.4, -135], [-7, -133], [-2.4, -131]]);
+      paint('#ffe08a', 2);
+      // 法杖（火）
+      limb(23, -14, 27, -92, '#a9743f', 5.4);
+      const gl = g.createRadialGradient(28, -99, 1, 28, -99, 13);
+      gl.addColorStop(0, 'rgba(255,236,180,0.95)');
+      gl.addColorStop(0.5, 'rgba(255,150,60,0.55)');
+      gl.addColorStop(1, 'rgba(255,120,40,0)');
+      g.fillStyle = gl;
+      g.beginPath();
+      g.arc(28, -99, 13, 0, Math.PI * 2);
+      g.fill();
+      dot(28, -99, 5.4, '#ffcf7a');
+      g.strokeStyle = INK;
       g.lineWidth = 3;
       g.beginPath();
-      g.moveTo(13, -6);
-      g.lineTo(13, -56);
-      g.stroke();
-      g.beginPath();
-      g.arc(13, -59, 4.4, 0, Math.PI * 2);
-      g.fillStyle = '#8ee6ff';
-      g.fill();
+      g.arc(28, -99, 5.4, 0, Math.PI * 2);
       g.stroke();
     }
 
     if (kind === 'archer') {
-      g.beginPath();
-      g.arc(0, -44, 9, 0, Math.PI * 2);
-      g.fillStyle = k.color;
+      // 背后的箭袋
+      path([[-17, -74], [-9, -76], [-7, -48], [-15, -46]]);
+      paint('#8a5f3a', 3.4);
+      [-15.5, -12.5, -9.5].forEach((x) => {
+        limb(x, -74, x - 2, -86, '#e8dcc8', 2.4);
+        path([[x - 2, -86], [x - 5.5, -89], [x - 0.5, -89]]);
+        paint('#eef4fb', 2);
+      });
+      // 腿
+      legs('#2f7a5c', 9, -34);
+      // 上衣
+      path([[-14, -70], [-16, -34], [16, -34], [14, -70]]);
+      paint('#45b98d', 4);
+      path([[7, -70], [14, -70], [16, -34], [7, -34]]);
+      g.fillStyle = 'rgba(20,90,65,0.22)';
       g.fill();
-      g.stroke();
-      face(g, -43, 5.6);
-
-      torso(7, -36, -13, k.color);
-      legs();
-
-      g.strokeStyle = '#b98756';
+      // 腰带
+      path([[-15, -44], [15, -44], [15, -38], [-15, -38]]);
+      paint('#2c6b52', 3);
+      // 兜帽
+      path([[-16, -70], [-16, -88], [-8, -99], [8, -99], [16, -88], [16, -70], [0, -66]]);
+      paint('#3fa87f', 4);
+      dot(0, -86, 11, '#f8dcc0');
+      g.strokeStyle = INK;
       g.lineWidth = 3;
       g.beginPath();
-      g.arc(11, -26, 13, -1.25, 1.25);
+      g.arc(0, -86, 11, 0, Math.PI * 2);
       g.stroke();
-
-      g.strokeStyle = DARK;
-      g.lineWidth = 1.2;
+      eyes(-87, 4);
+      // 弓
+      g.strokeStyle = '#b07a44';
+      g.lineWidth = 5;
       g.beginPath();
-      g.moveTo(14.7, -38.3);
-      g.lineTo(14.7, -13.7);
+      g.arc(21, -54, 27, -1.15, 1.15);
       g.stroke();
-      g.lineWidth = 2.6;
+      g.strokeStyle = 'rgba(90,70,50,0.65)';
+      g.lineWidth = 1.8;
+      const bx = 21 + Math.cos(1.15) * 27;
+      g.beginPath();
+      g.moveTo(bx, -54 + Math.sin(-1.15) * 27);
+      g.lineTo(bx, -54 + Math.sin(1.15) * 27);
+      g.stroke();
+      // 手
+      dot(20, -54, 4, '#f8dcc0');
+      limb(14, -64, 20, -56, '#3fa87f', 8);
+      // 靴子
+      boots('#7d5230', 9);
     }
 
     if (kind === 'sword') {
-      torso(8, -37, -14, k.color);
-      legs();
-
-      g.beginPath();
-      g.arc(0, -45, 8.6, Math.PI, Math.PI * 2);
-      g.fillStyle = '#dbe6f5';
+      // 披风
+      path([[-13, -70], [-19, -28], [-8, -32]]);
+      paint('#3f6fbd', 3.4);
+      // 腿
+      legs('#35619f', 9, -32);
+      boots('#6b4526', 9);
+      // 身体
+      path([[-14, -70], [-15, -32], [15, -32], [14, -70]]);
+      paint('#5c95e8', 4);
+      path([[8, -70], [14, -70], [15, -32], [8, -32]]);
+      g.fillStyle = 'rgba(20,50,110,0.2)';
       g.fill();
-      g.stroke();
-      face(g, -43, 6.4);
-
-      g.strokeStyle = DARK;
-      g.lineWidth = 5.6;
+      // 胸甲扣
+      path([[-10, -62], [10, -62], [10, -50], [-10, -50]]);
+      paint('#8fb2ea', 3);
+      dot(0, -56, 2.6, '#eef4fb');
+      // 盾
       g.beginPath();
-      g.moveTo(9, -20);
-      g.lineTo(19, -47);
-      g.stroke();
-      g.strokeStyle = '#eef4fb';
-      g.lineWidth = 2.8;
+      g.arc(-19, -52, 13, 0, Math.PI * 2);
+      paint('#e6edf7', 4);
       g.beginPath();
-      g.moveTo(9.4, -21);
-      g.lineTo(18.6, -46);
-      g.stroke();
-
-      g.strokeStyle = DARK;
+      g.arc(-19, -52, 9, 0, Math.PI * 2);
+      g.strokeStyle = '#8ea6c8';
       g.lineWidth = 2.6;
-      g.beginPath();
-      g.ellipse(-9.5, -27, 6.5, 8, 0, 0, Math.PI * 2);
-      g.fillStyle = '#f4f7fb';
-      g.fill();
       g.stroke();
+      limb(-19, -61, -19, -43, '#8ea6c8', 3);
+      limb(-27, -52, -11, -52, '#8ea6c8', 3);
+      dot(-19, -52, 3, '#c7d6e8');
+      // 头盔
+      path([[-13, -84], [-13, -90], [0, -99], [13, -90], [13, -84], [0, -88]]);
+      paint('#cfd9e6', 4);
+      dot(0, -86, 10, '#f8dcc0');
+      g.strokeStyle = INK;
+      g.lineWidth = 3;
+      g.beginPath();
+      g.arc(0, -86, 10, 0, Math.PI);
+      g.stroke();
+      eyes(-87, 3.8);
+      limb(0, -84, 0, -78, '#8ea6c8', 3.4);
+      // 头盔羽饰
+      path([[-1, -99], [-6, -108], [2, -104], [1, -112], [7, -102], [3, -99]]);
+      paint('#e05a6b', 2.6);
+      // 剑
+      limb(17, -60, 27, -96, '#dfe9f4', 6);
+      path([[27, -96], [30, -108], [24, -99]]);
+      paint('#eef4fb', 3);
+      path([[13, -56], [24, -60], [25, -54], [14, -51]]);
+      paint('#d9a94e', 3);
+      limb(16, -53, 14, -44, '#7a5230', 5.4);
+      dot(19, -51, 3.6, '#f8dcc0');
     }
 
     if (kind === 'axe') {
-      torso(9, -37, -13, k.color);
-      legs();
-      face(g, -45, 7.4);
-
-      g.strokeStyle = '#a9743f';
-      g.lineWidth = 3.4;
-      g.beginPath();
-      g.moveTo(9, -4);
-      g.lineTo(15, -50);
-      g.stroke();
-
-      g.beginPath();
-      g.moveTo(11, -52);
-      g.lineTo(24, -48);
-      g.lineTo(23, -37);
-      g.lineTo(10, -41);
-      g.closePath();
-      g.fillStyle = '#cfd6e0';
+      legs('#b3375c', 10, -32);
+      boots('#5f3d22', 10, 1.05);
+      // 壮一点的身体
+      path([[-18, -70], [-20, -30], [20, -30], [18, -70]]);
+      paint('#ef5f8b', 4);
+      path([[10, -70], [18, -70], [20, -30], [10, -30]]);
+      g.fillStyle = 'rgba(120,20,60,0.22)';
       g.fill();
-      g.strokeStyle = DARK;
-      g.lineWidth = 2.6;
+      // 毛领
+      path([[-18, -72], [-10, -78], [0, -74], [10, -78], [18, -72], [0, -66]]);
+      paint('#f7dde4', 3);
+      // 腰带
+      path([[-19, -44], [19, -44], [19, -37], [-19, -37]]);
+      paint('#8c2c4c', 3.2);
+      // 头
+      dot(0, -86, 13, '#f8dcc0');
+      g.strokeStyle = INK;
+      g.lineWidth = 4;
+      g.beginPath();
+      g.arc(0, -86, 13, 0, Math.PI * 2);
       g.stroke();
+      eyes(-88, 4.6);
+      // 头巾
+      path([[-13, -92], [-13, -98], [13, -98], [13, -92], [0, -95]]);
+      paint('#f2c14e', 3.4);
+      path([[13, -96], [22, -90], [14, -88]]);
+      paint('#f2c14e', 3);
+      // 斧头
+      limb(14, -12, 24, -86, '#a9743f', 6);
+      // 双刃
+      path([[24, -96], [34, -100], [38, -88], [32, -78], [24, -82]]);
+      paint('#dbe6f0', 3.6);
+      path([[24, -96], [14, -100], [10, -88], [16, -78], [24, -82]]);
+      paint('#dbe6f0', 3.6);
+      g.strokeStyle = '#9fb2c6';
+      g.lineWidth = 2;
+      g.beginPath();
+      g.moveTo(32, -96);
+      g.lineTo(26, -82);
+      g.moveTo(16, -96);
+      g.lineTo(22, -82);
+      g.stroke();
+      g.strokeStyle = INK;
+      dot(14, -60, 4.2, '#f8dcc0');
+      dot(16, -34, 4.2, '#f8dcc0');
     }
 
     if (kind === 'knight') {
+      // 马尾巴
+      g.strokeStyle = '#6b4a2f';
+      g.lineWidth = 6;
       g.beginPath();
-      g.ellipse(0, -26, 19, 10.5, 0, 0, Math.PI * 2);
-      g.fillStyle = '#c98d5a';
+      g.moveTo(-33, -48);
+      g.quadraticCurveTo(-46, -40, -41, -22);
+      g.stroke();
+      // 四条腿
+      [[-26, '#a5713f'], [-15, '#96633c'], [17, '#a5713f'], [28, '#96633c']].forEach(([hx, col]) => {
+        limb(hx, -34, hx + (hx < 0 ? -3 : 3), -6, col, 7.5);
+        path([[hx + (hx < 0 ? -3 : 3) - 4.5, -8], [hx + (hx < 0 ? -3 : 3) - 4.5, -2], [hx + (hx < 0 ? -3 : 3) + 4.5, -2], [hx + (hx < 0 ? -3 : 3) + 4.5, -8]]);
+        paint('#5b3f28', 2.4);
+      });
+      // 马身
+      g.beginPath();
+      g.ellipse(-1, -44, 33, 17, 0, 0, Math.PI * 2);
+      paint('#b07a4d', 4);
+      // 脖子
+      path([[17, -56], [27, -74], [43, -72], [36, -58], [26, -48]]);
+      paint('#b07a4d', 4);
+      // 马头
+      path([[28, -76], [44, -86], [57, -80], [54, -72], [42, -70]]);
+      paint('#b07a4d', 4);
+      dot(50, -80, 2, INK);
+      path([[36, -84], [38, -91], [42, -85]]);
+      paint('#a5713f', 2.4);
+      // 鬃毛
+      path([[19, -56], [30, -74], [41, -78], [32, -62]]);
+      paint('#6b4a2f', 2.6);
+      // 马鞍
+      path([[-12, -58], [10, -58], [7, -48], [-9, -48]]);
+      paint('#8a5a3a', 3.2);
+      // 骑手的腿
+      limb(2, -50, 10, -34, '#e05a6b', 8);
+      limb(-6, -50, -12, -34, '#c94a70', 8);
+      // 骑手身体
+      path([[-11, -92], [-13, -56], [10, -56], [8, -92]]);
+      paint('#ffc23c', 4);
+      path([[2, -92], [8, -92], [10, -56], [2, -56]]);
+      g.fillStyle = 'rgba(150,90,10,0.2)';
       g.fill();
-      g.stroke();
-
-      g.strokeStyle = '#a9743f';
-      g.lineWidth = 3.2;
+      // 胸甲纹
+      path([[-8, -84], [6, -84], [5, -70], [-7, -70]]);
+      paint('#ffd76b', 2.6);
+      // 头盔
+      path([[-10, -94], [-8, -103], [0, -107], [7, -103], [9, -94], [0, -97]]);
+      paint('#ffd76b', 4);
+      path([[-6, -98], [6, -98], [5, -91], [-4, -91]]);
+      paint('#f0b32e', 2.8);
+      dot(0, -94, 1.8, INK);
+      // 盔羽
+      path([[-1, -107], [-8, -119], [2, -113], [0, -123], [8, -111], [3, -105]]);
+      paint('#e05a6b', 2.4);
+      // 长枪
+      limb(6, -80, 46, -104, '#a9743f', 4.6);
+      path([[46, -104], [58, -110], [50, -97]]);
+      paint('#e6edf7', 2.8);
+      path([[30, -97], [33, -91], [25, -93], [23, -99]]);
+      paint('#e05a6b', 2.2);
+      dot(8, -78, 3.6, '#f8dcc0');
+      // 缰绳
+      g.strokeStyle = '#6b4a2f';
+      g.lineWidth = 2.2;
       g.beginPath();
-      g.moveTo(-13, -20); g.lineTo(-15, -1);
-      g.moveTo(-6, -18); g.lineTo(-7, -1);
-      g.moveTo(7, -18); g.lineTo(8, -1);
-      g.moveTo(14, -20); g.lineTo(17, -1);
-      g.stroke();
-      g.strokeStyle = DARK;
-      g.lineWidth = 2.6;
-
-      g.beginPath();
-      g.moveTo(13, -33);
-      g.lineTo(20, -47);
-      g.lineTo(27, -49);
-      g.lineTo(26, -42);
-      g.lineTo(18, -36);
-      g.closePath();
-      g.fillStyle = '#c98d5a';
-      g.fill();
-      g.stroke();
-
-      g.beginPath();
-      g.moveTo(-18, -30);
-      g.quadraticCurveTo(-27, -24, -24, -12);
-      g.strokeStyle = DARK;
-      g.lineWidth = 3;
-      g.stroke();
-
-      g.beginPath();
-      g.rect(-5, -46, 10, 18);
-      g.fillStyle = k.color;
-      g.fill();
-      g.stroke();
-      face(g, -51, 5.4);
-
-      g.strokeStyle = '#a9743f';
-      g.lineWidth = 3;
-      g.beginPath();
-      g.moveTo(2, -40);
-      g.lineTo(30, -54);
-      g.stroke();
-      g.beginPath();
-      g.moveTo(30, -54);
-      g.lineTo(24.5, -53);
-      g.lineTo(27.5, -49.5);
-      g.closePath();
-      g.fillStyle = '#eef4fb';
-      g.fill();
-      g.strokeStyle = DARK;
-      g.lineWidth = 2;
+      g.moveTo(4, -74);
+      g.quadraticCurveTo(26, -70, 42, -78);
       g.stroke();
     }
 
     return c;
   }
 
-  KINDS.forEach((k) => { SPR[k.id] = buildSprite(k.id, k); });
+  KINDS.forEach((k) => { SPR[k.id] = buildSprite(k.id); });
 
 // ---------- 状态 ----------
   const FIELD = { top: 96, bottom: 0 };
@@ -923,15 +1061,15 @@
       const f = state.fuse[k];
       if (f.t <= 0.15) continue;
       const q = Math.min(1, f.t / FUSE_TIME);
-      const rr = (52 + 8 * Math.sin(state.t * 4)) * SCALE;
+      const rr = (34 + 5 * Math.sin(state.t * 4)) * SCALE;
       ctx.globalAlpha = 0.25;
       ctx.strokeStyle = KINDS[k].color;
-      ctx.lineWidth = 5 * SCALE;
+      ctx.lineWidth = 4 * SCALE;
       ctx.beginPath();
       ctx.ellipse(f.cx, f.cy + 2, rr, rr * 0.34, 0, 0, Math.PI * 2);
       ctx.stroke();
-      ctx.globalAlpha = 0.85;
-      ctx.lineWidth = 5 * SCALE;
+      ctx.globalAlpha = 0.7;
+      ctx.lineWidth = 4 * SCALE;
       ctx.beginPath();
       ctx.ellipse(f.cx, f.cy + 2, rr, rr * 0.34, 0, -Math.PI / 2, -Math.PI / 2 + q * Math.PI * 2);
       ctx.stroke();
