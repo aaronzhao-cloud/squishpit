@@ -18,6 +18,13 @@
     <span class="brand">Draw Battle</span>
     <span class="top-hint">drag to paint &middot; right-drag to erase &middot; scroll to resize brush</span>
     <div class="top-actions">
+      <select id="scenario" aria-label="scenario">
+        <option value="">Scenario…</option>
+        <option value="duel">5 vs 5 duel</option>
+        <option value="siege">Siege: archers behind walls</option>
+        <option value="laststand">Last stand: 6 vs 24</option>
+        <option value="clear">Clear field</option>
+      </select>
       <button id="btn-pause" class="ghost">Pause</button>
       <button id="btn-clear" class="ghost">Clear</button>
       <button id="btn-mute" class="ghost">Sound on</button>
@@ -61,6 +68,6 @@
   </div>
 
 </div>
-<script src="game.js?v=20261218b"></script>
+<script src="game.js?v=20261218c"></script>
 </body>
 </html>

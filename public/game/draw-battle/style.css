@@ -66,7 +66,8 @@ html, body {
   text-overflow: ellipsis;
 }
 
-.top-actions { margin-left: auto; display: flex; gap: 6px; }
+.top-actions { margin-left: auto; display: flex; gap: 6px; align-items: center; }
+.top-actions select { width: 128px; font-size: 12px; padding: 5px 6px; }
 
 button {
   font: inherit;
@@ -76,6 +77,19 @@ button {
   transition: background 0.12s ease, border-color 0.12s ease, transform 0.08s ease;
 }
 button:active { transform: translateY(1px); }
+
+select {
+  font: inherit;
+  font-size: 12.5px;
+  color: #5d564d;
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 5px 8px;
+  cursor: pointer;
+  max-width: 190px;
+}
+select:hover { background: #f4efe4; }
 
 .ghost {
   background: transparent;

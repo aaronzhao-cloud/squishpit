@@ -1117,8 +1117,8 @@
   function demoFight(steps) {
     const kinds = ['sword', 'archer', 'mage', 'axe', 'knight'];
     for (let i = 0; i < 14; i++) {
-      spawn(kinds[i % 5], 0, W * 0.28 + (i % 4) * 40, H * 0.32 + ((i / 4) | 0) * 46);
-      spawn(kinds[(i + 2) % 5], 1, W * 0.72 - (i % 4) * 40, H * 0.32 + ((i / 4) | 0) * 46);
+      spawn(kinds[i % 5], 0, W * 0.28 + (i % 4) * 40, H * 0.38 + ((i / 4) | 0) * 46);
+      spawn(kinds[(i + 2) % 5], 1, W * 0.72 - (i % 4) * 40, H * 0.38 + ((i / 4) | 0) * 46);
     }
     spawnWall(W / 2, H * 0.45);
     spawnWall(W / 2, H * 0.58);
@@ -1127,6 +1127,43 @@
     updateCounts();
     render();
   }
+  // 剧本：给一个立刻能玩的局面
+  function scenarioDuel() {
+    for (let i = 0; i < 5; i++) {
+      spawn('sword', 0, W * 0.4, H * 0.42 + i * 26);
+      spawn('sword', 1, W * 0.6, H * 0.42 + i * 26);
+    }
+  }
+  function scenarioSiege() {
+    for (let i = 0; i < 3; i++) spawnWall(W * 0.62, H * 0.34 + i * 34);
+    for (let i = 0; i < 6; i++) spawn('archer', 1, W * 0.72, H * 0.32 + i * 28);
+    spawn('mage', 1, W * 0.8, H * 0.48);
+    for (let i = 0; i < 9; i++) spawn('sword', 0, W * 0.3 + (i % 3) * 26, H * 0.36 + ((i / 3) | 0) * 30);
+    spawn('knight', 0, W * 0.36, H * 0.62);
+    spawn('knight', 0, W * 0.36, H * 0.28);
+  }
+  function scenarioLastStand() {
+    const ring = [['sword', 0], ['archer', 0], ['mage', 0], ['axe', 0], ['knight', 0], ['sword', 0]];
+    ring.forEach((r, i) => spawn(r[0], r[1], W * 0.5 + (i % 3) * 22 - 22, H * 0.46 + ((i / 3) | 0) * 30 - 14));
+    const kinds = ['sword', 'axe', 'sword', 'archer'];
+    for (let i = 0; i < 24; i++) {
+      const a = (i / 24) * 6.283;
+      spawn(kinds[i % 4], 1, W * 0.5 + Math.cos(a) * W * 0.3, H * 0.46 + Math.sin(a) * H * 0.3);
+    }
+  }
+  $('scenario')?.addEventListener('change', (e) => {
+    const v = e.target.value;
+    if (!v) return;
+    clearAll();
+    if (v === 'duel') scenarioDuel();
+    else if (v === 'siege') scenarioSiege();
+    else if (v === 'laststand') scenarioLastStand();
+    e.target.value = '';
+    updateCounts();
+    render();
+    beep(480, 0.05, 'sine', 0.01);
+  });
+
   $('demo-btn')?.addEventListener('click', () => {
     clearAll();
     demoFight(0);
