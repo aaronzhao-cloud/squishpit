@@ -430,6 +430,7 @@
     picked: 0,
     scorch: [],
     motes: [],
+    fences: [],
     fuse: KINDS.map(() => ({ t: 0, cx: 0, cy: 0 })),
     fuseTick: 0,
     counts: KINDS.map(() => 0),
@@ -462,6 +463,55 @@
     return true;
   }
 
+  // ---------- 栅栏 ----------
+  const FENCE_HP = 36;
+
+  function addFence(x1, y1, x2, y2) {
+    const len = Math.hypot(x2 - x1, y2 - y1);
+    if (len < 6) return;
+    const n = Math.max(1, Math.min(6, Math.round(len / 26)));
+    for (let i = 0; i < n; i++) {
+      if (state.fences.length >= 260) break;
+      const t1 = i / n;
+      const t2 = (i + 1) / n;
+      state.fences.push({
+        x1: x1 + (x2 - x1) * t1,
+        y1: y1 + (y2 - y1) * t1,
+        x2: x1 + (x2 - x1) * t2,
+        y2: y1 + (y2 - y1) * t2,
+        hp: FENCE_HP,
+        maxHp: FENCE_HP,
+        hit: 0,
+      });
+    }
+  }
+
+  function fenceClosest(s, px, py) {
+    const dx = s.x2 - s.x1;
+    const dy = s.y2 - s.y1;
+    const L2 = dx * dx + dy * dy || 1;
+    let t = ((px - s.x1) * dx + (py - s.y1) * dy) / L2;
+    t = Math.max(0, Math.min(1, t));
+    return { x: s.x1 + dx * t, y: s.y1 + dy * t };
+  }
+
+  function breakFence(i) {
+    const s = state.fences[i];
+    for (let q = 0; q < 5; q++) {
+      state.parts.push({
+        x: (s.x1 + s.x2) / 2 + (Math.random() - 0.5) * 14,
+        y: (s.y1 + s.y2) / 2 - Math.random() * 10,
+        vx: (Math.random() - 0.5) * 160,
+        vy: -Math.random() * 140 - 20,
+        size: 1.8 + Math.random() * 2.2,
+        color: q % 2 ? '#c98f52' : '#e6b884',
+        life: 0.35 + Math.random() * 0.3,
+      });
+    }
+    state.fences.splice(i, 1);
+    beep(90, 0.08, 'sine', 0.012);
+  }
+
   // ---------- 拖动刷兵 ----------
   let painting = false;
   let lastX = -999;
@@ -473,7 +523,20 @@
     return { x: ((ev.clientX - r.left) / r.width) * W, y: ((ev.clientY - r.top) / r.height) * H };
   }
 
+  let fenceLast = null;
+
   function paint(x, y) {
+    if (state.picked === KINDS.length) {
+      if (fenceLast) addFence(fenceLast.x, fenceLast.y, x, y);
+      else addFence(x, y, x + 12, y);
+      fenceLast = { x, y };
+      const now = performance.now();
+      if (now - lastBeep > 110) {
+        lastBeep = now;
+        beep(200, 0.04, 'sine', 0.008);
+      }
+      return;
+    }
     if (spawn(state.picked, x, y)) {
       const now = performance.now();
       if (now - lastBeep > 120) {
@@ -515,7 +578,7 @@
     lastY = p.y;
   });
 
-  const stop = () => { painting = false; };
+  const stop = () => { painting = false; fenceLast = null; };
   ARENA.addEventListener('pointerup', stop);
   ARENA.addEventListener('pointercancel', stop);
   window.addEventListener('blur', stop);
@@ -905,6 +968,31 @@
         }
       }
 
+      // 撞到栅栏：推出去，顺手砍
+      for (let fi = state.fences.length - 1; fi >= 0; fi--) {
+        const f = state.fences[fi];
+        if (Math.min(Math.abs(f.x1 - u.x), Math.abs(f.x2 - u.x)) > 70) continue;
+        if (Math.min(Math.abs(f.y1 - u.y), Math.abs(f.y2 - u.y)) > 70) continue;
+        const cp = fenceClosest(f, u.x, u.y);
+        const ox = u.x - cp.x;
+        const oy = u.y - cp.y;
+        const dd = Math.hypot(ox, oy);
+        const rr = k.r * SCALE * (u.big ? 1.8 : 1) + 9;
+        if (dd > rr) continue;
+        const nx = dd > 0.01 ? ox / dd : 0;
+        const ny = dd > 0.01 ? oy / dd : 1;
+        u.x = cp.x + nx * rr;
+        u.y = cp.y + ny * rr;
+        if (u.cd <= 0) {
+          u.cd = k.cd * 1.3;
+          u.lunge = 4;
+          f.hp -= k.atk * (u.big ? 1.7 : 1.5);
+          f.hit = 0.12;
+          if (f.hp <= 0) breakFence(fi);
+          else if (Math.random() < 0.3) beep(150 + Math.random() * 40, 0.04, 'sine', 0.008);
+        }
+      }
+
       if (u.big) {
         u.sp -= dt;
         if (u.sp <= 0) {
@@ -954,6 +1042,27 @@
       s.x += s.vx * dt;
       s.y += s.vy * dt;
       s.life -= dt;
+
+      // 打在栅栏上
+      let blocked = false;
+      for (let fi = state.fences.length - 1; fi >= 0; fi--) {
+        const f = state.fences[fi];
+        if (Math.min(Math.abs(f.x1 - s.x), Math.abs(f.x2 - s.x)) > 60) continue;
+        if (Math.min(Math.abs(f.y1 - s.y), Math.abs(f.y2 - s.y)) > 60) continue;
+        const cp = fenceClosest(f, s.x, s.y);
+        if (Math.hypot(cp.x - s.x, cp.y - s.y) > 10 * SCALE) continue;
+        f.hp -= s.dmg * 0.7;
+        f.hit = 0.12;
+        if (f.hp <= 0) breakFence(fi);
+        else puff(s.x, s.y, 2, '#d8a76a');
+        blocked = true;
+        break;
+      }
+      if (blocked) {
+        state.shots.splice(i, 1);
+        continue;
+      }
+
       let done = false;
       for (let j = 0; j < units.length; j++) {
         const u = units[j];
@@ -1088,6 +1197,86 @@
       ctx.ellipse(f.cx, f.cy + 2, rr, rr * 0.34, 0, -Math.PI / 2, -Math.PI / 2 + q * Math.PI * 2);
       ctx.stroke();
       ctx.globalAlpha = 1;
+    }
+
+    // 栅栏
+    for (let i = 0; i < state.fences.length; i++) {
+      const f = state.fences[i];
+      const L = Math.hypot(f.x2 - f.x1, f.y2 - f.y1);
+      const ang = Math.atan2(f.y2 - f.y1, f.x2 - f.x1);
+      const q = Math.max(0, f.hp / f.maxHp);
+      ctx.save();
+      ctx.translate(f.x1, f.y1);
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 2.2;
+      // 影子
+      ctx.save();
+      ctx.rotate(ang);
+      ctx.fillStyle = 'rgba(43,39,36,0.07)';
+      ctx.beginPath();
+      ctx.ellipse(L / 2, 2, L * 0.56, 4.4, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // 横梁（顺着线的方向）
+      ctx.save();
+      ctx.rotate(ang);
+      ctx.fillStyle = q > 0.5 ? '#cf9a5c' : '#ac7a44';
+      [-12, 0].forEach((yy) => {
+        ctx.beginPath();
+        ctx.roundRect(0, yy, L, 4.6, 2);
+        ctx.fill();
+        ctx.stroke();
+      });
+      ctx.restore();
+
+      // 木条（始终朝屏幕上方，不管线往哪画）
+      const dxs = f.x2 - f.x1;
+      const dys = f.y2 - f.y1;
+      const n = Math.max(2, Math.round(L / 13));
+      // 线越竖，木条越矮，免得叠成一坨
+      const hgt = 8 + 12 * Math.abs(Math.cos(ang));
+      for (let p2 = 0; p2 <= n; p2++) {
+        const t = p2 / n;
+        const px = dxs * t;
+        const py = dys * t;
+        const lean = (1 - q) * 4 * Math.sin(p2 * 2.1 + i * 1.7);
+        ctx.fillStyle = q > 0.35 ? '#f2d0a4' : '#d0a878';
+        ctx.beginPath();
+        ctx.moveTo(px - 3.4 + lean, py - hgt);
+        ctx.lineTo(px - 3.4 + lean, py + 1);
+        ctx.lineTo(px + 3.4, py + 1);
+        ctx.lineTo(px + 3.4, py - hgt);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(px - 3.4 + lean, py - hgt);
+        ctx.lineTo(px + lean, py - hgt - 6);
+        ctx.lineTo(px + 3.4, py - hgt);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+      // 两端立柱
+      [0, 1].forEach((tt) => {
+        const px = dxs * tt;
+        const py = dys * tt;
+        ctx.fillStyle = '#b9824a';
+        ctx.beginPath();
+        ctx.roundRect(px - 3.4, py - 26, 6.8, 28, 2.4);
+        ctx.fill();
+        ctx.stroke();
+      });
+      // 受损血条
+      if (q < 0.98) {
+        ctx.fillStyle = 'rgba(43,39,36,0.18)';
+        ctx.fillRect(0, -30, L, 3.4);
+        ctx.fillStyle = q > 0.5 ? '#8ec98a' : q > 0.25 ? '#e8b45a' : '#e0685a';
+        ctx.fillRect(0, -30, L * q, 3.4);
+      }
+      ctx.restore();
     }
 
     if (state.shake > 0) {
@@ -1260,6 +1449,48 @@
     g.drawImage(SPR[kind.id], s * 0.04, s * 0.02, s * 0.92, s * 0.92);
   }
 
+  function drawFenceIcon(canvas) {
+    const g = canvas.getContext('2d');
+    const s = canvas.width;
+    g.clearRect(0, 0, s, s);
+    g.save();
+    g.translate(s * 0.16, s * 0.22);
+    const w = s * 0.68;
+    const h = s * 0.52;
+    g.strokeStyle = INK;
+    g.lineWidth = s * 0.035;
+    g.lineJoin = 'round';
+    // 两根横梁
+    [0.42, 0.72].forEach((q) => {
+      g.fillStyle = '#c98f52';
+      g.beginPath();
+      g.roundRect(0, h * q, w, h * 0.11, h * 0.05);
+      g.fill();
+      g.stroke();
+    });
+    // 木条
+    for (let i = 0; i <= 3; i++) {
+      const px = (i / 3) * (w - s * 0.1);
+      g.fillStyle = '#e8bd8c';
+      g.beginPath();
+      g.moveTo(px, 0);
+      g.lineTo(px + s * 0.1, 0);
+      g.lineTo(px + s * 0.1, h);
+      g.lineTo(px, h);
+      g.closePath();
+      g.fill();
+      g.stroke();
+      g.beginPath();
+      g.moveTo(px, 0);
+      g.lineTo(px + s * 0.05, -s * 0.07);
+      g.lineTo(px + s * 0.1, 0);
+      g.closePath();
+      g.fill();
+      g.stroke();
+    }
+    g.restore();
+  }
+
   function buildUI() {
     const tray = $('tray');
     tray.innerHTML = '';
@@ -1290,6 +1521,28 @@
 
       tray.appendChild(btn);
     });
+
+    // 栅栏工具
+    const fb = document.createElement('button');
+    fb.type = 'button';
+    fb.className = 'unit fence-tool';
+    fb.dataset.idx = String(KINDS.length);
+    fb.title = 'Fence — draw walls, they have hit points';
+    fb.setAttribute('aria-label', 'fence tool');
+    const fc = document.createElement('canvas');
+    fc.width = 72;
+    fc.height = 72;
+    drawFenceIcon(fc);
+    fb.appendChild(fc);
+    const fl = document.createElement('span');
+    fl.textContent = 'Fence';
+    fb.appendChild(fl);
+    fb.addEventListener('click', () => {
+      state.picked = KINDS.length;
+      [...tray.children].forEach((el) => el.classList.toggle('on', Number(el.dataset.idx) === KINDS.length));
+      beep(300, 0.05, 'sine', 0.013);
+    });
+    tray.appendChild(fb);
 
     const box = $('counts');
     box.innerHTML = '';
@@ -1356,6 +1609,7 @@
   $('reset').addEventListener('click', () => {
     state.units = [];
     state.shots = [];
+    state.fences = [];
     state.parts = [];
     state.counts = KINDS.map(() => 0);
     syncCounts();
