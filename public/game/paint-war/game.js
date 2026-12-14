@@ -424,6 +424,7 @@
   const state = {
     units: [],
     shots: [],
+    hits: 0,
     parts: [],
     t: 0,
     shake: 0,
@@ -793,6 +794,7 @@
 
   function hit(target, dmg, from, ranged) {
     if (target.dead) return;
+    if (ranged) state.hits++;
     if (!isFinite(dmg)) dmg = 1;
     if (!isFinite(target.hp)) target.hp = target.maxHp || 1;
     const blk = ranged ? (KINDS[target.k].block || 0) : (KINDS[target.k].armor || 0);

@@ -218,6 +218,9 @@
     const inkFrac = ink / (width * height);       // 实际画了多少肉
     const fill = ink / (bw * bh);                 // 体内实不实
     const sol = largest / ink;                    // 完整度：最大那一块占比
+    // 平均厚度 = 2 * 墨量 / 周长。细长条填满自己的外接框，fill 会是 1，
+    // 但它其实一点肉都没有，所以胖瘦必须看厚度，不能只看 fill。
+    const thick = (2 * ink / Math.max(1, per)) / (Math.min(width, height) * 0.20);
 
     // 尖不尖：从重心向外打 48 条射线，量轮廓半径的起伏（空心描边不算尖）
     let cx = 0, cy = 0, cn = 0;
@@ -243,7 +246,7 @@
 
     // 体量：真正画了多少肉（占盒子面积），不是外接框多大
     const sizeK = clamp(Math.sqrt(inkFrac / 0.11), 0.32, 1.55);
-    const bodyK = clamp((fill - 0.16) / 0.50, 0, 1.2);
+    const bodyK = clamp(thick, 0, 1.2) * clamp((fill - 0.14) / 0.26, 0, 1);
     // 尖：轮廓复杂 * 有实体（细线/空心不算尖，不然乱划都能骗到伤害）
     const spikeK = clamp((rough - 1.10) / 0.80, 0, 1.30) * clamp(fill / 0.45, 0, 1);
     const coh = 0.55 + 0.45 * sol;                                  // 碎渣整体变弱
@@ -456,6 +459,7 @@
     e: null,
     over: false,
     opening: false,
+    openingT: 0,
     rage: 0,
     dealt: 0,
     taken: 0,
@@ -465,20 +469,25 @@
   function entity(box, isPlayer, name) {
     const t = box.traits;
     const s = box.stats;
+    const fnum = (v, d) => (Number.isFinite(v) ? v : d);
+    const sMaxHp = fnum(s.maxHp, 60);
+    const sAtk = fnum(s.atk, 6);
+    const sSpd = fnum(s.spd, 95);
+    const sInterval = fnum(s.interval, 0.5);
     const targetH = 92 + 62 * t.sizeK;
-    const scale = Math.min(targetH / box.h, 250 / box.w);
+    const scale = Math.min(targetH / Math.max(1, box.h), 250 / Math.max(1, box.w));
     return {
       sprite: box.sprite,
       scale,
       w: box.w * scale,
       h: box.h * scale,
       pixels: box.pixels,
-      hp: s.maxHp,
-      ghost: s.maxHp,
-      maxHp: s.maxHp,
-      atk: s.atk,
-      spd: s.spd,
-      interval: s.interval,
+      hp: sMaxHp,
+      ghost: sMaxHp,
+      maxHp: sMaxHp,
+      atk: sAtk,
+      spd: sSpd,
+      interval: sInterval,
       armor: s.armor || 0,
       dodge: s.dodge || 0,
       pierce: s.pierce || 0,
@@ -596,6 +605,7 @@
     state.slashes = [];
     state.over = false;
     state.opening = true;
+    state.openingT = 0;
     state.rage = 0;
     state.dealt = 0;
     state.taken = 0;
@@ -621,8 +631,14 @@
     const loop = (now) => {
       const dt = Math.min((now - last) / 1000, 0.05);
       last = now;
-      update(dt);
-      render();
+      try {
+        update(dt);
+        render();
+      } catch (err) {
+        // 某一帧出错不能让整局卡死在原地
+        state.errCount = (state.errCount || 0) + 1;
+        if (state.errCount < 4 && window.console) console.error('[draw-battle]', err);
+      }
       if (state.running) state.raf = requestAnimationFrame(loop);
     };
     state.raf = requestAnimationFrame(loop);
@@ -840,6 +856,8 @@
     const range = (p.w + e.w) * 0.44 + 30;
 
     if (state.opening) {
+      state.openingT += dt;
+      if (state.openingT > 1.2) { clash(); return; }
       p.x = Math.min(p.x + 640 * dt, W * 0.5 - range * 0.42);
       e.x = Math.max(e.x - 640 * dt, W * 0.5 + range * 0.42);
       if (e.x - p.x <= range * 0.9) clash();
@@ -1200,6 +1218,7 @@
   window.__dbState = state;
   window.__dbAnalyze = analyze;
   window.__dbPick = (i) => { pickedFoe = i; renderFoes(); };
+  window.__dbStart = (box, idx = 0) => startBattle(box, FOES[idx].box, FOES[idx].name);
   window.__dbStep = (dt = 1 / 60, n = 1) => { for (let i = 0; i < n; i++) update(dt); render(); };
   window.__dbSim = (mine, foeIdx, n = 300) => {
     const foe = FOES[foeIdx];
