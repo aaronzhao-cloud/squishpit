@@ -431,6 +431,7 @@
     scorch: [],
     motes: [],
     fences: [],
+    mines: [],
     fuse: KINDS.map(() => ({ t: 0, cx: 0, cy: 0 })),
     fuseTick: 0,
     counts: KINDS.map(() => 0),
@@ -512,6 +513,69 @@
     beep(90, 0.08, 'sine', 0.012);
   }
 
+  // ---------- 地雷 ----------
+  const TOOL_FENCE = 5;
+  const TOOL_MINE = 6;
+  const MINE_MAX = 40;
+  const MINE_TRIG = 16;   // 脚一踩就炸
+  const MINE_BLAST = 82;  // 炸开范围
+  const MINE_DMG = 52;
+
+  function addMine(x, y) {
+    if (state.mines.length >= MINE_MAX) return;
+    state.mines.push({ x, y, arm: 0.55, t: 0 });
+  }
+
+  function boom(mi) {
+    const m = state.mines[mi];
+    const R = MINE_BLAST * SCALE;
+    const units = state.units;
+    for (let i = 0; i < units.length; i++) {
+      const u = units[i];
+      if (u.dead) continue;
+      const dd = Math.hypot(u.x - m.x, u.y - 10 * SCALE - m.y);
+      if (dd < R) {
+        const dmg = Math.max(6, Math.round(MINE_DMG * (dd < R * 0.45 ? 1 : 0.6)));
+        hit(u, dmg, { x: m.x, y: m.y, chargePush: 44 });
+        u.flash = 0.18;
+      }
+    }
+    for (let q = 0; q < 16; q++) {
+      const a = Math.random() * Math.PI * 2;
+      const sp = 90 + Math.random() * 190;
+      state.parts.push({
+        x: m.x,
+        y: m.y - 4 * SCALE,
+        vx: Math.cos(a) * sp,
+        vy: Math.sin(a) * sp * 0.5 - 70,
+        size: 2 + Math.random() * 3,
+        color: q % 3 === 0 ? '#ffd27a' : (q % 3 === 1 ? '#8a7a68' : '#4a4038'),
+        life: 0.3 + Math.random() * 0.3,
+      });
+    }
+    state.scorch.push({ x: m.x, y: m.y, r: R * 0.62, life: 0.9, max: 0.9 });
+    state.shake = Math.max(state.shake, 3.4);
+    beep(74, 0.22, 'sine', 0.02);
+    state.mines.splice(mi, 1);
+  }
+
+  function updateMines(dt) {
+    const units = state.units;
+    for (let i = state.mines.length - 1; i >= 0; i--) {
+      const m = state.mines[i];
+      m.t += dt;
+      if (m.arm > 0) { m.arm = Math.max(0, m.arm - dt); continue; }
+      let boomIt = false;
+      for (let j = 0; j < units.length; j++) {
+        const u = units[j];
+        if (u.dead) continue;
+        const rr = (MINE_TRIG + KINDS[u.k].r * 0.5) * SCALE * (u.big ? 1.6 : 1);
+        if (Math.hypot(u.x - m.x, u.y - 8 * SCALE - m.y) < rr) { boomIt = true; break; }
+      }
+      if (boomIt) boom(i);
+    }
+  }
+
   // ---------- 拖动刷兵 ----------
   let painting = false;
   let lastX = -999;
@@ -524,8 +588,21 @@
   }
 
   let fenceLast = null;
+  let mineLast = null;
 
   function paint(x, y) {
+    if (state.picked === TOOL_MINE) {
+      if (!mineLast || Math.hypot(x - mineLast.x, y - mineLast.y) > 26) {
+        addMine(x, y);
+        mineLast = { x, y };
+        const now = performance.now();
+        if (now - lastBeep > 110) {
+          lastBeep = now;
+          beep(520, 0.04, 'sine', 0.008);
+        }
+      }
+      return;
+    }
     if (state.picked === KINDS.length) {
       if (fenceLast) addFence(fenceLast.x, fenceLast.y, x, y);
       else addFence(x, y, x + 12, y);
@@ -552,6 +629,7 @@
 
   ARENA.addEventListener('pointerdown', (ev) => {
     if (window.__ppPaused) return;
+    if (ev.pointerType === 'mouse' && ev.button !== 0) return;
     const p = point(ev);
     painting = true;
     lastX = p.x;
@@ -578,7 +656,7 @@
     lastY = p.y;
   });
 
-  const stop = () => { painting = false; fenceLast = null; };
+  const stop = () => { painting = false; fenceLast = null; mineLast = null; };
   ARENA.addEventListener('pointerup', stop);
   ARENA.addEventListener('pointercancel', stop);
   window.addEventListener('blur', stop);
@@ -799,12 +877,23 @@
     ][u.k];
 
     if (u.k === 1) {
+      const tgt = nearestEnemy(u);
+      let ax = u.dir;
+      let ay = 0;
+      const oy = u.y - 32 * SCALE;
+      if (tgt) {
+        const ddx = tgt.x - u.x;
+        const ddy = (tgt.y - 26 * SCALE) - oy;
+        const dl = Math.hypot(ddx, ddy) || 1;
+        ax = ddx / dl;
+        ay = ddy / dl;
+      }
       state.shots.push({
         x: u.x,
-        y: u.y - 32 * SCALE,
-        vx: u.dir * 880 * SCALE,
-        vy: 0,
-        ang: u.dir > 0 ? 0 : Math.PI,
+        y: oy,
+        vx: ax * 880 * SCALE,
+        vy: ay * 880 * SCALE,
+        ang: Math.atan2(ay, ax),
         dmg: spec.dmg,
         k: 1,
         type: 'bigarrow',
@@ -1058,7 +1147,7 @@
         blocked = true;
         break;
       }
-      if (blocked) {
+      if (blocked && !s.big) {
         state.shots.splice(i, 1);
         continue;
       }
@@ -1105,6 +1194,8 @@
         state.shots.splice(i, 1);
       }
     }
+
+    updateMines(dt);
 
     // 碎片
     for (let i = state.parts.length - 1; i >= 0; i--) {
@@ -1277,6 +1368,54 @@
         ctx.fillRect(0, -30, L * q, 3.4);
       }
       ctx.restore();
+    }
+
+    // 地雷
+    for (let i = 0; i < state.mines.length; i++) {
+      const m = state.mines[i];
+      const armed = m.arm <= 0;
+      const bl = armed ? 0.65 + 0.35 * Math.sin(m.t * 5) : 0.35 + 0.65 * Math.abs(Math.sin(m.t * 24));
+      // 影子
+      ctx.fillStyle = 'rgba(43,39,36,0.10)';
+      ctx.beginPath();
+      ctx.ellipse(m.x, m.y + 2, 11 * SCALE, 3.6 * SCALE, 0, 0, Math.PI * 2);
+      ctx.fill();
+      // 铁壳
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 2;
+      ctx.fillStyle = '#514b43';
+      ctx.beginPath();
+      ctx.ellipse(m.x, m.y - 5 * SCALE, 11.6 * SCALE, 7.6 * SCALE, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      // 高光
+      ctx.fillStyle = 'rgba(255,255,255,0.28)';
+      ctx.beginPath();
+      ctx.ellipse(m.x - 3 * SCALE, m.y - 8 * SCALE, 3.8 * SCALE, 2 * SCALE, -0.4, 0, Math.PI * 2);
+      ctx.fill();
+      // 三颗小钉
+      ctx.fillStyle = '#8d867b';
+      [-6.4, 0, 6.4].forEach((ox) => {
+        ctx.beginPath();
+        ctx.arc(m.x + ox * SCALE, m.y - 5 * SCALE, 1.7 * SCALE, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      // 闪的引信灯
+      ctx.globalAlpha = 0.3 * bl;
+      ctx.fillStyle = armed ? '#ff5a45' : '#ffcf5a';
+      ctx.beginPath();
+      ctx.arc(m.x, m.y - 12.5 * SCALE, 6.4 * SCALE, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = Math.max(0.4, bl);
+      ctx.fillStyle = armed ? '#ff4d3d' : '#ffd05a';
+      ctx.beginPath();
+      ctx.arc(m.x, m.y - 12.5 * SCALE, 2.7 * SCALE, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.75)';
+      ctx.beginPath();
+      ctx.arc(m.x - 0.8 * SCALE, m.y - 13.2 * SCALE, 0.9 * SCALE, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
     }
 
     if (state.shake > 0) {
@@ -1491,6 +1630,45 @@
     g.restore();
   }
 
+  function drawMineIcon(canvas) {
+    const g = canvas.getContext('2d');
+    const s = canvas.width;
+    g.clearRect(0, 0, s, s);
+    g.save();
+    g.translate(s * 0.5, s * 0.62);
+    g.lineJoin = 'round';
+    g.strokeStyle = INK;
+    g.lineWidth = s * 0.035;
+    // 壳
+    g.fillStyle = '#5f5a52';
+    g.beginPath();
+    g.ellipse(0, 0, s * 0.28, s * 0.19, 0, 0, Math.PI * 2);
+    g.fill();
+    g.stroke();
+    // 高光
+    g.fillStyle = 'rgba(255,255,255,0.3)';
+    g.beginPath();
+    g.ellipse(-s * 0.08, -s * 0.06, s * 0.09, s * 0.045, -0.4, 0, Math.PI * 2);
+    g.fill();
+    // 钉子
+    g.fillStyle = '#8d867b';
+    [-0.15, 0, 0.15].forEach((ox) => {
+      g.beginPath();
+      g.arc(s * ox, 0, s * 0.04, 0, Math.PI * 2);
+      g.fill();
+    });
+    // 引信灯
+    g.fillStyle = '#ff4d3d';
+    g.beginPath();
+    g.arc(0, -s * 0.19, s * 0.055, 0, Math.PI * 2);
+    g.fill();
+    g.globalAlpha = 0.3;
+    g.beginPath();
+    g.arc(0, -s * 0.19, s * 0.12, 0, Math.PI * 2);
+    g.fill();
+    g.restore();
+  }
+
   function buildUI() {
     const tray = $('tray');
     tray.innerHTML = '';
@@ -1526,7 +1704,7 @@
     const fb = document.createElement('button');
     fb.type = 'button';
     fb.className = 'unit fence-tool';
-    fb.dataset.idx = String(KINDS.length);
+    fb.dataset.idx = String(TOOL_FENCE);
     fb.title = 'Fence — draw walls, they have hit points';
     fb.setAttribute('aria-label', 'fence tool');
     const fc = document.createElement('canvas');
@@ -1538,11 +1716,33 @@
     fl.textContent = 'Fence';
     fb.appendChild(fl);
     fb.addEventListener('click', () => {
-      state.picked = KINDS.length;
-      [...tray.children].forEach((el) => el.classList.toggle('on', Number(el.dataset.idx) === KINDS.length));
+      state.picked = TOOL_FENCE;
+      [...tray.children].forEach((el) => el.classList.toggle('on', Number(el.dataset.idx) === TOOL_FENCE));
       beep(300, 0.05, 'sine', 0.013);
     });
     tray.appendChild(fb);
+
+    // 地雷
+    const mb = document.createElement('button');
+    mb.type = 'button';
+    mb.className = 'unit mine-tool';
+    mb.dataset.idx = String(TOOL_MINE);
+    mb.title = 'Mine — drag to drop mines, they blow up anyone who steps on them';
+    mb.setAttribute('aria-label', 'mine tool');
+    const mc = document.createElement('canvas');
+    mc.width = 72;
+    mc.height = 72;
+    drawMineIcon(mc);
+    mb.appendChild(mc);
+    const ml = document.createElement('span');
+    ml.textContent = 'Mine';
+    mb.appendChild(ml);
+    mb.addEventListener('click', () => {
+      state.picked = TOOL_MINE;
+      [...tray.children].forEach((el) => el.classList.toggle('on', Number(el.dataset.idx) === TOOL_MINE));
+      beep(620, 0.05, 'sine', 0.013);
+    });
+    tray.appendChild(mb);
 
     const box = $('counts');
     box.innerHTML = '';
@@ -1590,6 +1790,10 @@
       u.x = clampX(u.x);
       u.y = clampY(u.y);
     });
+    state.mines.forEach((m) => {
+      m.x = clampX(m.x);
+      m.y = clampY(m.y);
+    });
 
     if (!state.motes.length) {
       for (let i = 0; i < 34; i++) {
@@ -1610,7 +1814,10 @@
     state.units = [];
     state.shots = [];
     state.fences = [];
+    state.mines = [];
     state.parts = [];
+    state.scorch = [];
+    state.fuse = KINDS.map(() => ({ t: 0, cx: 0, cy: 0 }));
     state.counts = KINDS.map(() => 0);
     syncCounts();
     beep(220, 0.1, 'sine', 0.014);

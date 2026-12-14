@@ -22,8 +22,8 @@ export const games: Game[] = [
     title: 'Paint War',
     seoTitle: 'Paint War — Paint an Army, Watch It Fight Itself',
     description:
-      'Hold the mouse and scribble: every swipe paints soldiers — fire mage, archer, swordsman, axeman, mounted knight. All five kinds fight each other, eight of a kind that stay together for eight seconds fuse into a giant, and you can draw fences that block them until they smash through.',
-    intro: 'Nothing on the field at the start — scribble to paint your own army. Every swipe keeps dropping soldiers. Each kind is its own side. Mages lob short-range fire that splashes over a wide area, archers snipe from far away, knights charge, swordsmen are quick and axemen hit hard and slow. Eight of one kind that stay grouped for eight seconds fuse into a giant: a huge fire ring, a giant arrow, a sweeping greatsword, a giant axe, or a battering charge. Switch to the fence tool and drag to draw wooden walls — lines or closed rings, they have hit points and units chew through them.',
+      'Hold the mouse and scribble: every swipe paints soldiers — fire mage, archer, swordsman, axeman, mounted knight. All five kinds fight each other, eight of a kind that stay together for eight seconds fuse into a giant, and you can draw fences that block them and scatter mines that blow up anyone who steps on them — including your own side.',
+    intro: 'Nothing on the field at the start — scribble to paint your own army. Every swipe keeps dropping soldiers. Each kind is its own side. Mages lob short-range fire that splashes over a wide area, archers snipe from far away, knights charge, swordsmen are quick and axemen hit hard and slow. Eight of one kind that stay grouped for eight seconds fuse into a giant: a huge fire ring, a giant arrow, a sweeping greatsword, a giant axe, or a battering charge. Switch to the fence tool and drag to draw wooden walls (lines or closed rings) that units chew through, or the mine tool to scatter mines — friendly fire included.',
     embed: '/game/paint-war/',
     tile: '/tiles/paint-war.jpg',
     height: 470,
@@ -33,6 +33,7 @@ export const games: Game[] = [
       { label: 'Paint', value: 'hold the mouse down and scribble — soldiers keep coming (nothing on the field at the start)' },
       { label: 'Fuse', value: 'keep eight of one kind together for eight seconds and they merge into a giant' },
       { label: 'Fence', value: 'pick the fence tool and drag to draw a wall — line or circle, it has hit points and gets smashed' },
+      { label: 'Mine', value: 'pick the mine tool and drag to scatter mines — anyone who steps on one gets blown up, friends included' },
       { label: 'Watch', value: 'every kind is its own side — mages and archers snipe from range, knights charge' },
     ],
     live: true,
