@@ -13,7 +13,7 @@
 
   // ---------- 声音 ----------
   let ac = null, muted = false;
-  function beep(freq, dur = 0.05, type = 'square', vol = 0.028) {
+  function beep(freq, dur = 0.05, type = 'sine', vol = 0.016) {
     if (muted) return;
     try {
       ac = ac || new (window.AudioContext || window.webkitAudioContext)();
@@ -31,8 +31,8 @@
 
   // ---------- 五个兵种 ----------
   const KINDS = [
-    { id: 'mage', name: 'Mage', color: '#a97cf0', hp: 130, atk: 10, cd: 1.15, reach: 250, keep: 195, spd: 42, r: 11, shot: 'bolt', splash: 28 },
-    { id: 'archer', name: 'Archer', color: '#4fd1a5', hp: 130, atk: 9, cd: 0.60, reach: 235, keep: 175, spd: 62, r: 11, shot: 'arrow' },
+    { id: 'mage', name: 'Mage', color: '#a97cf0', hp: 130, atk: 9, cd: 1.25, reach: 170, keep: 120, spd: 44, r: 11, shot: 'fire', splash: 66 },
+    { id: 'archer', name: 'Archer', color: '#4fd1a5', hp: 130, atk: 10, cd: 0.58, reach: 330, keep: 265, spd: 62, r: 11, shot: 'arrow' },
     { id: 'sword', name: 'Swordsman', color: '#6aa8ff', hp: 205, atk: 12, cd: 0.50, reach: 26, spd: 84, r: 12 },
     { id: 'axe', name: 'Axeman', color: '#ff5c8a', hp: 240, atk: 20, cd: 1.00, reach: 30, spd: 50, r: 13 },
     { id: 'knight', name: 'Knight', color: '#ffc23c', hp: 280, atk: 12, cd: 0.78, reach: 34, spd: 88, r: 15, charge: true },
@@ -276,6 +276,8 @@
     t: 0,
     shake: 0,
     picked: 0,
+    scorch: [],
+    motes: [],
     counts: KINDS.map(() => 0),
   };
 
@@ -322,7 +324,7 @@
       const now = performance.now();
       if (now - lastBeep > 90) {
         lastBeep = now;
-        beep(420 + Math.random() * 220, 0.035, 'triangle', 0.02);
+        beep(300 + Math.random() * 70, 0.05, 'sine', 0.013);
       }
     }
   }
@@ -393,8 +395,8 @@
     if (target.hp <= 0) {
       target.dead = true;
       popUnit(target);
-      if (Math.random() < 0.4) beep(120 + Math.random() * 60, 0.09, 'sawtooth', 0.025);
-      if (state.units.length < 120) state.shake = Math.max(state.shake, 2.5);
+      if (Math.random() < 0.3) beep(96 + Math.random() * 26, 0.11, 'sine', 0.014);
+      if (state.units.length < 120) state.shake = Math.max(state.shake, 1.4);
     }
   }
 
@@ -425,6 +427,34 @@
         size: 2 + Math.random() * 3,
         color: col,
         life: 0.3 + Math.random() * 0.25,
+      });
+    }
+  }
+
+  function fireBurst(x, y, r) {
+    const cols = ['#ffd166', '#ff9a3c', '#ff6b3d', '#ffe9c9'];
+    const n = 14;
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2 + Math.random() * 0.6;
+      const sp = r * (1.4 + Math.random() * 1.8);
+      state.parts.push({
+        x, y,
+        vx: Math.cos(a) * sp,
+        vy: Math.sin(a) * sp * 0.55 - 40,
+        size: 2.4 + Math.random() * 3.4,
+        color: cols[Math.floor(Math.random() * cols.length)],
+        life: 0.28 + Math.random() * 0.28,
+      });
+    }
+    for (let i = 0; i < 6; i++) {
+      state.parts.push({
+        x: x + (Math.random() - 0.5) * r,
+        y,
+        vx: (Math.random() - 0.5) * 30,
+        vy: -50 - Math.random() * 60,
+        size: 4 + Math.random() * 4,
+        color: 'rgba(120,110,105,0.35)',
+        life: 0.5 + Math.random() * 0.4,
       });
     }
   }
@@ -520,7 +550,7 @@
               splash: (k.splash || 0) * SCALE,
               life: 2.4,
             });
-            beep(k.shot === 'arrow' ? 780 : 620, 0.04, 'sine', 0.016);
+            beep(k.shot === 'arrow' ? 620 : 380, 0.05, 'sine', 0.011);
           } else {
             const charging = k.charge && u.charge > 0.45;
             const dmg = charging ? Math.round(k.atk * (1 + 1.2 * u.charge)) : k.atk;
@@ -528,10 +558,10 @@
             if (charging) {
               state.shake = Math.max(state.shake, 4 * u.charge);
               puff(target.x, target.y, 5, 'rgba(200,180,160,0.85)');
-              beep(140, 0.1, 'square', 0.03);
+              beep(120, 0.12, 'sine', 0.016);
               u.charge = 0;
             } else {
-              beep(190 + Math.random() * 70, 0.045, 'square', 0.02);
+              beep(210 + Math.random() * 60, 0.05, 'sine', 0.011);
             }
           }
         }
@@ -585,16 +615,20 @@
         const rr = (KINDS[u.k].r * 1.15 + 5) * SCALE;
         if ((u.x - s.x) * (u.x - s.x) + (cy - s.y) * (cy - s.y) < rr * rr) {
           if (s.splash > 0) {
-            // 魔法弹：小范围溅射，远程更划算
+            // 火魔法：距离短，但一炸一大片，边上一圈也被燎到
             for (let m = 0; m < units.length; m++) {
               const o = units[m];
               if (o.dead || o.k === s.k) continue;
               const oy = o.y - 26 * SCALE;
               const dd = Math.hypot(o.x - s.x, oy - s.y);
-              if (dd < s.splash) hit(o, m === j ? s.dmg : s.dmg * 0.55, null);
+              if (dd < s.splash) {
+                const falloff = dd < s.splash * 0.45 ? 1 : 0.62;
+                hit(o, Math.max(3, Math.round(s.dmg * falloff)), null);
+              }
             }
-            puff(s.x, s.y, 6, '#a97cf0');
-            state.shake = Math.max(state.shake, 2.5);
+            fireBurst(s.x, s.y, s.splash);
+            state.scorch.push({ x: s.x, y: s.y + 26 * SCALE, r: s.splash * 0.62, life: 0.7, max: 0.7 });
+            state.shake = Math.max(state.shake, 1.8);
           } else {
             hit(u, s.dmg, null);
           }
@@ -617,6 +651,21 @@
       if (p.life <= 0 || p.y > H + 10) state.parts.splice(i, 1);
     }
 
+    for (let i = state.scorch.length - 1; i >= 0; i--) {
+      state.scorch[i].life -= dt;
+      if (state.scorch[i].life <= 0) state.scorch.splice(i, 1);
+    }
+
+    for (let i = 0; i < state.motes.length; i++) {
+      const m = state.motes[i];
+      m.x += m.vx * dt;
+      m.y += m.vy * dt;
+      if (m.x < -20) m.x = W + 20;
+      if (m.x > W + 20) m.x = -20;
+      if (m.y < -20) m.y = H + 20;
+      if (m.y > H + 20) m.y = -20;
+    }
+
     state.units = units.filter((u) => !u.dead);
 
     const c = KINDS.map(() => 0);
@@ -634,6 +683,34 @@
     g.addColorStop(1, '#fdf1e2');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, W, H);
+
+    // 空中慢慢飘的小灰点，看着安静
+    for (let i = 0; i < state.motes.length; i++) {
+      const m = state.motes[i];
+      ctx.globalAlpha = m.a * (0.55 + 0.45 * Math.sin(state.t * 0.6 + m.ph));
+      ctx.fillStyle = '#9c9088';
+      ctx.beginPath();
+      ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // 火魔法留在地上的焦痕
+    for (let i = 0; i < state.scorch.length; i++) {
+      const sc = state.scorch[i];
+      const q = sc.life / sc.max;
+      ctx.globalAlpha = 0.09 * q;
+      ctx.fillStyle = '#6b5a4e';
+      ctx.beginPath();
+      ctx.ellipse(sc.x, sc.y, sc.r * (1.1 - q * 0.1), sc.r * 0.36, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 0.26 * q;
+      ctx.fillStyle = '#ff8a3c';
+      ctx.beginPath();
+      ctx.ellipse(sc.x, sc.y, sc.r * 0.5 * q, sc.r * 0.2 * q, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
 
     if (state.shake > 0) {
       ctx.translate((Math.random() - 0.5) * state.shake, (Math.random() - 0.5) * state.shake);
@@ -703,18 +780,28 @@
         ctx.fill();
         ctx.restore();
       } else {
-        ctx.fillStyle = '#8ee6ff';
-        ctx.strokeStyle = k.color;
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.arc(s.x, s.y, 4.4 * SCALE, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-        ctx.globalAlpha = 0.25;
-        ctx.beginPath();
-        ctx.arc(s.x - Math.cos(s.ang) * 10, s.y - Math.sin(s.ang) * 10, 6 * SCALE, 0, Math.PI * 2);
-        ctx.fill();
+        // 火球：橙黄芯 + 一圈光 + 往后拖的火星
+        const R = 5.4 * SCALE;
+        for (let q = 3; q >= 1; q--) {
+          ctx.globalAlpha = 0.16 * (4 - q);
+          ctx.fillStyle = '#ff9a3c';
+          ctx.beginPath();
+          ctx.arc(s.x - Math.cos(s.ang) * q * 7 * SCALE, s.y - Math.sin(s.ang) * q * 7 * SCALE, R * (1 - q * 0.16), 0, Math.PI * 2);
+          ctx.fill();
+        }
         ctx.globalAlpha = 1;
+        const fg = ctx.createRadialGradient(s.x, s.y, 1, s.x, s.y, R * 2.4);
+        fg.addColorStop(0, 'rgba(255,240,190,0.95)');
+        fg.addColorStop(0.45, 'rgba(255,154,60,0.55)');
+        fg.addColorStop(1, 'rgba(255,90,40,0)');
+        ctx.fillStyle = fg;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, R * 2.4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ffe9c9';
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, R * 0.62, 0, Math.PI * 2);
+        ctx.fill();
       }
     }
 
@@ -727,6 +814,13 @@
       ctx.fill();
     }
     ctx.globalAlpha = 1;
+
+    // 边缘轻轻压暗一点，画面更暖、更放松
+    const vg = ctx.createRadialGradient(W / 2, H * 0.48, Math.min(W, H) * 0.34, W / 2, H * 0.48, Math.max(W, H) * 0.78);
+    vg.addColorStop(0, 'rgba(150,110,70,0)');
+    vg.addColorStop(1, 'rgba(150,110,70,0.07)');
+    ctx.fillStyle = vg;
+    ctx.fillRect(0, 0, W, H);
 
     ctx.restore();
   }
@@ -764,7 +858,7 @@
       btn.addEventListener('click', () => {
         state.picked = idx;
         [...tray.children].forEach((el) => el.classList.toggle('on', Number(el.dataset.idx) === idx));
-        beep(520 + idx * 40, 0.04, 'triangle', 0.025);
+        beep(440 + idx * 30, 0.05, 'sine', 0.013);
       });
 
       tray.appendChild(btn);
@@ -816,6 +910,20 @@
       u.x = clampX(u.x);
       u.y = clampY(u.y);
     });
+
+    if (!state.motes.length) {
+      for (let i = 0; i < 34; i++) {
+        state.motes.push({
+          x: Math.random() * W,
+          y: Math.random() * H,
+          vx: (Math.random() - 0.5) * 9,
+          vy: -4 - Math.random() * 8,
+          r: 1 + Math.random() * 2.2,
+          a: 0.06 + Math.random() * 0.12,
+          ph: Math.random() * 9,
+        });
+      }
+    }
   }
 
   $('reset').addEventListener('click', () => {
@@ -824,7 +932,7 @@
     state.parts = [];
     state.counts = KINDS.map(() => 0);
     syncCounts();
-    beep(240, 0.08, 'sine', 0.03);
+    beep(220, 0.1, 'sine', 0.014);
   });
 
   $('mute').addEventListener('click', () => {
