@@ -546,6 +546,32 @@
     if (f.hp <= 0) breakFence(fi);
   }
 
+  // 被墙挡住：推出去；有敌人要打、又被堵着，就顺手把墙砍了
+  function fencePush(u, k, canChop) {
+    const fs = state.fences;
+    if (!fs.length) return;
+    for (let fi = fs.length - 1; fi >= 0; fi--) {
+      const f = fs[fi];
+      if (Math.min(Math.abs(f.x1 - u.x), Math.abs(f.x2 - u.x)) > 70) continue;
+      if (Math.min(Math.abs(f.y1 - u.y), Math.abs(f.y2 - u.y)) > 70) continue;
+      const cp = fenceClosest(f, u.x, u.y);
+      const ox = u.x - cp.x;
+      const oy = u.y - cp.y;
+      const dd = Math.hypot(ox, oy);
+      const rr = k.r * SCALE * (u.big ? 1.8 : 1) + 9;
+      if (dd > rr) continue;
+      const nx = dd > 0.01 ? ox / dd : 0;
+      const ny = dd > 0.01 ? oy / dd : 1;
+      u.x = cp.x + nx * rr;
+      u.y = cp.y + ny * rr;
+      if (canChop && u.cd <= 0) {
+        u.cd = k.cd * 1.3;
+        u.lunge = 4;
+        chopFence(fi, u, k);
+      }
+    }
+  }
+
   function breakFence(i) {
     const s = state.fences[i];
     for (let q = 0; q < 5; q++) {
@@ -1019,6 +1045,7 @@
       const k = KINDS[u.k];
       u.flash = Math.max(0, u.flash - dt);
       u.lunge = Math.max(0, u.lunge - dt * 70);
+      u.cd -= dt;
 
       // 被撞飞的冲量衰减
       u.kx *= Math.max(0, 1 - dt * 6);
@@ -1031,6 +1058,7 @@
         u.vx *= 0.9;
         u.vy *= 0.9;
         u.x += Math.sin(state.t * 0.9 + u.seed) * k.spd * 0.15 * dt;
+        fencePush(u, k, false);
         u.x = clampX(u.x);
         u.y = clampY(u.y);
         continue;
@@ -1075,7 +1103,6 @@
 
       // 攻击
       if (d <= reach) {
-        u.cd -= dt;
         if (u.cd <= 0) {
           u.cd = k.cd;
           u.lunge = 5;
@@ -1121,27 +1148,7 @@
         }
       }
 
-      // 撞到栅栏：推出去，顺手砍
-      for (let fi = state.fences.length - 1; fi >= 0; fi--) {
-        const f = state.fences[fi];
-        if (Math.min(Math.abs(f.x1 - u.x), Math.abs(f.x2 - u.x)) > 70) continue;
-        if (Math.min(Math.abs(f.y1 - u.y), Math.abs(f.y2 - u.y)) > 70) continue;
-        const cp = fenceClosest(f, u.x, u.y);
-        const ox = u.x - cp.x;
-        const oy = u.y - cp.y;
-        const dd = Math.hypot(ox, oy);
-        const rr = k.r * SCALE * (u.big ? 1.8 : 1) + 9;
-        if (dd > rr) continue;
-        const nx = dd > 0.01 ? ox / dd : 0;
-        const ny = dd > 0.01 ? oy / dd : 1;
-        u.x = cp.x + nx * rr;
-        u.y = cp.y + ny * rr;
-        if (u.cd <= 0) {
-          u.cd = k.cd * 1.3;
-          u.lunge = 4;
-          chopFence(fi, u, k);
-        }
-      }
+      fencePush(u, k, true);
 
       if (u.big) {
         u.sp -= dt;
