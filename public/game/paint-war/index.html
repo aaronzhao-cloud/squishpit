@@ -3,21 +3,18 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
-<title>Pop Pit — tap the ground, they brawl</title>
-<meta name="description" content="Pick a creature, tap anywhere on the ground, and watch your little army fight the other one. No instructions, no account, no download." />
+<title>War Pit — paint an army, watch it fight</title>
+<meta name="description" content="Hold and drag across the field to paint soldiers: mage, archer, swordsman, axeman, mounted knight. Each kind is its own side and they all fight each other." />
 <meta name="theme-color" content="#fff6ea" />
 <link rel="stylesheet" href="style.css" />
 </head>
 <body>
 <canvas id="arena"></canvas>
 
-<a class="home" href="/">‹ SquishPit</a>
+<a class="home" href="/">&lsaquo; SquishPit</a>
 
 <div class="hud">
-  <div class="score" title="kills — yours : theirs">
-    <i class="dot you"></i><b id="kills-you">0</b><span class="sep">:</span><b id="kills-them">0</b><i class="dot them"></i>
-  </div>
-  <button id="reset" class="icon" title="Clear the pit" aria-label="clear the pit">
+  <button id="reset" class="icon" title="Clear the field" aria-label="clear the field">
     <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
       <path d="M3 12a9 9 0 1 0 3-6.9"/><path d="M3 4.2V10h5.6"/>
     </svg>
@@ -32,21 +29,12 @@
   </button>
 </div>
 
-<p id="hint" class="hint">tap the ground — they fight each other</p>
+<p id="hint" class="hint">hold and drag — every swipe paints a soldier</p>
+
+<div id="counts" class="counts" aria-live="polite"></div>
 
 <div class="dock">
-  <div class="badge">
-    <b id="badge-count">0</b>
-    <span id="badge-name">Squish</span>
-  </div>
-
   <div id="tray" class="tray"></div>
-
-  <label class="battle">
-    <input id="enemy-on" type="checkbox" checked />
-    <span class="track"><span class="knob"></span></span>
-    <span class="txt">army keeps coming</span>
-  </label>
 </div>
 
 <script src="game.js"></script>

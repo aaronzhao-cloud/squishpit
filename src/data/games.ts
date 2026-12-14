@@ -18,20 +18,20 @@ export interface Game {
 
 export const games: Game[] = [
   {
-    slug: 'pop-pit',
-    title: 'Pop Pit',
-    seoTitle: 'Pop Pit — Drop Doodle Creatures and Watch Them Brawl',
+    slug: 'paint-war',
+    title: 'Paint War',
+    seoTitle: 'Paint War — Paint an Army, Watch It Fight Itself',
     description:
-      'Pick a creature, tap the ground, and watch a pile of doodles fight each other. No instructions, no account, no download.',
-    intro: 'Tap the ground. They fight each other. That is the whole game.',
-    embed: '/game/pop-pit/',
-    tile: '/tiles/pop-pit.jpg',
+      'Hold and drag to paint soldiers: mage, archer, swordsman, axeman and mounted knight. Each kind is its own side and they all fight each other.',
+    intro: 'Drag across the field. Every swipe paints another soldier, and they fight. That is the whole game.',
+    embed: '/game/paint-war/',
+    tile: '/tiles/paint-war.jpg',
     height: 470,
     tags: ['sandbox', 'brawl', 'toy'],
     controls: [
-      { label: 'Pick', value: 'choose a creature in the tray at the bottom' },
-      { label: 'Drop', value: 'tap or click anywhere on the ground' },
-      { label: 'Watch', value: 'they chase and hit each other on their own' },
+      { label: 'Pick', value: 'choose one of five fighters in the tray at the bottom' },
+      { label: 'Paint', value: 'hold the mouse down and drag — a soldier appears every few pixels' },
+      { label: 'Watch', value: 'every kind is its own side, so they all attack each other' },
     ],
     live: true,
   },

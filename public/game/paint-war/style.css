@@ -1,0 +1,183 @@
+:root {
+  --bg: #fff6ea;
+  --ink: #2b2724;
+  --muted: #8b7f73;
+  --line: #eadfd2;
+  --candy: #ff5c8a;
+  --mint: #4fd1a5;
+  --shadow: 0 2px 0 var(--line), 0 8px 22px rgba(43, 39, 36, 0.08);
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  overscroll-behavior: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+#arena {
+  position: fixed;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.home {
+  position: fixed;
+  left: 14px;
+  top: calc(14px + env(safe-area-inset-top));
+  z-index: 20;
+  display: inline-flex;
+  align-items: center;
+  height: 36px;
+  padding: 0 13px 0 10px;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+  box-shadow: var(--shadow);
+}
+
+.hud {
+  position: fixed;
+  right: 14px;
+  top: calc(14px + env(safe-area-inset-top));
+  z-index: 20;
+  display: flex;
+  gap: 8px;
+}
+
+.icon {
+  width: 36px;
+  height: 36px;
+  border: none;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--ink);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  box-shadow: var(--shadow);
+}
+.icon svg { display: block; }
+.icon .spk-off { display: none; }
+.icon.off { opacity: 0.5; }
+.icon.off .spk-off { display: inline; }
+.icon.off .spk-on { display: none; }
+.icon:active { transform: translateY(1px); }
+
+.hint {
+  position: fixed;
+  left: 50%;
+  top: calc(62px + env(safe-area-inset-top));
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.8);
+  color: var(--muted);
+  font-size: 13px;
+  white-space: nowrap;
+  pointer-events: none;
+  transition: opacity 0.45s ease;
+}
+.hint.gone { opacity: 0; }
+
+/* 右下角：每种兵还剩几个 */
+.counts {
+  position: fixed;
+  right: 14px;
+  bottom: calc(14px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 7px 12px 7px 7px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.9);
+  box-shadow: var(--shadow);
+  z-index: 15;
+}
+
+.crow {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.cico { width: 24px; height: 24px; display: block; }
+.crow b {
+  font-size: 13px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+/* 底部兵种条 */
+.dock {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(14px + env(safe-area-inset-bottom));
+  display: flex;
+  justify-content: center;
+  padding: 0 10px;
+  pointer-events: none;
+  z-index: 16;
+}
+
+.tray {
+  display: flex;
+  gap: 5px;
+  padding: 7px;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: var(--shadow);
+  pointer-events: auto;
+}
+
+.tray button {
+  width: 58px;
+  padding: 3px 2px 2px;
+  border: 2px solid transparent;
+  border-radius: 14px;
+  background: #fff7ec;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  cursor: pointer;
+  font: inherit;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: var(--muted);
+  transition: transform 0.1s ease, background 0.1s ease;
+}
+.tray button canvas { width: 40px; height: 40px; display: block; }
+.tray button:hover { background: #fff1df; }
+.tray button.on { border-color: var(--ink); background: #fff; color: var(--ink); }
+.tray button:active { transform: scale(0.95); }
+
+@media (max-width: 560px) {
+  .home { height: 32px; font-size: 13px; padding: 0 11px 0 8px; }
+  .icon { width: 32px; height: 32px; }
+  .tray { gap: 3px; padding: 6px; }
+  .tray button { width: 48px; font-size: 9px; }
+  .tray button canvas { width: 34px; height: 34px; }
+  .counts { bottom: calc(12px + env(safe-area-inset-bottom)); gap: 2px; padding: 6px 9px 6px 5px; border-radius: 16px; }
+  .cico { width: 20px; height: 20px; }
+  .crow b { font-size: 12px; }
+  .hint { font-size: 12px; top: calc(56px + env(safe-area-inset-top)); }
+}
