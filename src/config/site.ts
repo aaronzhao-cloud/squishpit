@@ -19,7 +19,10 @@ export const site = {
     { label: 'Contact', href: '/contact/' },
   ],
   adsEnabled: false,
-  adsenseClientId: '',
+  adsenseClientId: '', // 例：ca-pub-1234567890123456
+  // Search Console / Bing 站长验证用，填了才输出对应 meta
+  googleSiteVerification: '',
+  bingSiteVerification: '',
   credit: 'Built from scratch. No instructions, no accounts, no saving throw.',
 };
 

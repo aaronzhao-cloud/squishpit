@@ -53,6 +53,9 @@ const websiteLd = {
 
     <script type="application/ld+json" set:html={JSON.stringify(websiteLd)} />
 
+    {site.googleSiteVerification && <meta name="google-site-verification" content={site.googleSiteVerification} />}
+    {site.bingSiteVerification && <meta name="msvalidate.01" content={site.bingSiteVerification} />}
+
     {/* AdSense 站点验证用：填了 publisher ID 就自动出现在每个页面 <head> 里 */}
     {site.adsenseClientId && <meta name="google-adsense-account" content={site.adsenseClientId} />}
 
