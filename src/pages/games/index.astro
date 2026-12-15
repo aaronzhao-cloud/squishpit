@@ -7,7 +7,7 @@ import { site } from '../../config/site';
 
 <BaseLayout
   title={`All games — ${site.name}`}
-  description="Every game on the site, free to play in the browser, with a strategy guide for each one."
+  description="Three browser games built on one rule — what you paint becomes the thing that fights. Paint War, Draw Battle and Draw Beast, free to play with no download or account."
 >
   <h1>All games</h1>
   <p class="lead">Everything here runs in the browser. No download, no account.</p>
@@ -30,6 +30,36 @@ import { site } from '../../config/site';
       </li>
     ))}
   </ul>
+
+  <h2>Three games, one rule</h2>
+  <p>
+    Every game here runs on the same idea: what you draw becomes the thing that fights. There is no
+    tutorial, no start button and no menu between you and the field — the drawing is the game. Nothing
+    is saved, so closing the tab is the reset button.
+  </p>
+  <p>
+    <a href="/games/paint-war/"><strong>Paint War</strong></a> is the long session. Hold the mouse and
+    scribble and your own army keeps arriving; eight of one kind that stay grouped for eight seconds
+    fuse into a giant, and the pit keeps sending enemies at your line.
+    <a href="/games/draw-battle/"><strong>Draw Battle</strong></a> is the sandbox: you paint both
+    armies yourself, then watch them trade blows and find out whether your setup actually holds.
+    <a href="/games/draw-beast/"><strong>Draw Beast</strong></a> puts the drawing itself in the ring —
+    a fat filled body is health, a spiky edge is damage, a thin outline is speed.
+  </p>
+
+  <h2>Which one to open first</h2>
+  <p>
+    Two minutes spare: Paint War on the default field. Would rather build a fight than survive one:
+    Draw Battle. Want to be told exactly why you lost: Draw Beast, whose result screen names the stat
+    that lost it. All three are mouse-and-keyboard on desktop and touch on mobile.
+  </p>
+  <p>
+    Written guides, if you would rather read the rules than find them:
+    <a href="/guide/paint-war-how-to-play/">how to play Paint War</a>,
+    <a href="/guide/paint-war-tips/">Paint War tips</a>,
+    <a href="/guide/draw-battle-what-to-draw/">army composition for Draw Battle</a>,
+    <a href="/guide/draw-beast-what-to-draw/">what to draw in Draw Beast</a>.
+  </p>
 
   <AdSlot label="Ad space — games list" />
 </BaseLayout>

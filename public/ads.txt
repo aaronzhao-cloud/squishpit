@@ -1,0 +1,2 @@
+# 自动生成：scripts/ads.mjs。不要手改这个文件。
+# adsenseClientId 还没填，审核前把 ca-pub-xxxxxxxxxxxxxxxx 写进 src/config/site.ts 再 build
